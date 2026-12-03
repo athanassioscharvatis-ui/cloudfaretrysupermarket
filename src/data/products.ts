@@ -7,7 +7,7 @@ import type {
 } from '../types/supermarket';
 import yogurtImg from '../assets/images/product_yogurt_1796197960972.jpg';
 import deodorantImg from '../assets/images/product_deodorant_1796197961100.jpg';
-import padsImg from '../assets/images/product_pads_1796197961688.jpg';
+
 
 export const INITIAL_PRODUCTS: Product[] = [
   {
@@ -106,14 +106,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     tint: '#e0f2fe',
     borderTint: '#7dd3fc',
   },
-  {
-    id: 'pads',
-    name: 'Σερβιέτες',
-    price: 3,
-    image: padsImg,
-    tint: '#fce7f3',
-    borderTint: '#f9a8d4',
-  },
+  
 ];
 
 export const CENT_DENOMINATIONS: CentDenomination[] = [0.1, 0.2, 0.5];
