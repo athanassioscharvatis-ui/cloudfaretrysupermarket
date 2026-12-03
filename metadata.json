@@ -1,0 +1,6 @@
+{
+  "name": "Το σουπερμάρκετ — Εκπαιδευτική Εφαρμογή",
+  "description": "Διαδραστική εκπαιδευτική εφαρμογή για αγορές, υπολογισμό κόστους, πληρωμή με ευρώ και υπολογισμό ρέστων.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

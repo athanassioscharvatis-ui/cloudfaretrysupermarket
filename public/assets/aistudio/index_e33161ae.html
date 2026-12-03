@@ -1,0 +1,1826 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Το σουπερμάρκετ — Εκπαιδευτική Εφαρμογή</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1d2940;
+      --muted: #5f6b82;
+      --green: #4263eb;
+      --green-dark: #3048b8;
+      --mint: #eef1ff;
+      --purple: #7c3aed;
+      --purple-dark: #5b21b6;
+      --success: #15803d;
+      --success-soft: #ecfdf3;
+      --coral: #e2554f;
+      --yellow: #f59e0b;
+      --line: #e4e8f1;
+      --surface: #ffffff;
+      --shadow: 0 18px 50px rgba(38, 49, 88, .09);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+    body.large-text { font-size: 29px; }
+    body.high-contrast {
+      --ink: #111827;
+      --muted: #394454;
+      --green: #2548d8;
+      --green-dark: #1d347f;
+      --mint: #e1e7ff;
+      --purple-dark: #43168a;
+      --line: #9aa3b6;
+      background: #ffffff;
+    }
+    body.simple-view .top::after { display: none; }
+    body.simple-view .products { grid-template-columns: 1fr; }
+    body.simple-view .product,
+    body.simple-view .panel,
+    body.simple-view .steps { box-shadow: none; }
+    body.simple-view .product:hover { transform: none; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background: #f5f7fc;
+      font-family: 'Nunito', 'Trebuchet MS', sans-serif;
+      font-size: 23px;
+      font-weight: 500;
+      line-height: 1.65;
+      font-kerning: normal;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, button, .level-control, .product-name, .price, .counter,
+    .step, .selected-total strong, .big-number, .change-facts strong {
+      font-family: 'Nunito', 'Trebuchet MS', sans-serif;
+      font-weight: 900;
+    }
+
+    .price, .big-number, .selected-total strong, .change-facts strong,
+    .equation-box, .equation-input, .money-symbol {
+      font-variant-numeric: tabular-nums;
+    }
+
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+      outline: 3px solid var(--purple-dark);
+      outline-offset: 3px;
+    }
+
+    /* Επικεφαλίδα */
+    .top {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      overflow: hidden;
+      padding: 36px max(5vw, calc((100vw - 1160px) / 2));
+      color: #fff;
+      background: linear-gradient(120deg, #263fba 0%, #4263eb 55%, #8557e8 100%);
+    }
+    .top::after {
+      position: absolute;
+      right: 13%;
+      bottom: -115px;
+      width: 300px;
+      height: 300px;
+      border: 1px solid rgba(255,255,255,.13);
+      border-radius: 50%;
+      box-shadow: 0 0 0 36px rgba(255,255,255,.045), 0 0 0 78px rgba(255,255,255,.035);
+      content: '';
+      pointer-events: none;
+    }
+    .top > div, .top > button { position: relative; z-index: 1; }
+    .top h1 {
+      margin: 2px 0 4px;
+      font-size: clamp(2.5rem, 5vw, 4rem);
+      font-weight: 900;
+      letter-spacing: -.04em;
+      line-height: 1.15;
+    }
+    .top p { margin: 0; color: rgba(255,255,255,.88); font-weight: 600; font-size: 1.2rem; }
+    .top .eyebrow {
+      margin-bottom: 8px;
+      color: #e2e8ff;
+      font-size: .95rem;
+      font-weight: 900;
+      letter-spacing: .15em;
+    }
+
+    main {
+      width: min(1160px, calc(100% - 36px));
+      margin: 26px auto 64px;
+    }
+
+    /* Ρυθμίσεις προσβασιμότητας & εκπαιδευτικού */
+    .accessibility-controls {
+      margin-bottom: 18px;
+      padding: 18px 20px;
+      box-shadow: 0 5px 18px rgba(38,49,88,.04);
+    }
+    .accessibility-controls h2 { margin: 0 0 10px; font-size: 1.1rem; }
+    .settings-options {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 20px;
+    }
+    .settings-options label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .settings-options input {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--green);
+    }
+    .settings-note { margin: 9px 0 0; font-size: .84rem; }
+
+    .caregiver-settings {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+    .caregiver-settings summary {
+      color: var(--green-dark);
+      cursor: pointer;
+      font-weight: 900;
+      padding: 4px 0;
+    }
+    .caregiver-settings > p { margin: 8px 0 12px; }
+    .caregiver-products {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .caregiver-product {
+      display: grid;
+      grid-template-columns: 22px 36px 1fr 78px;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fafbfe;
+    }
+    .caregiver-product input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--green);
+    }
+    .caregiver-thumb {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--line);
+      background: #eef1ff;
+    }
+    .caregiver-product input[type="number"] {
+      width: 100%;
+      min-height: 40px;
+      padding: 5px 8px;
+      border: 1px solid #d2d8e6;
+      border-radius: 8px;
+      color: var(--ink);
+      background: #fff;
+      font-weight: 800;
+    }
+
+    .back-button { flex: 0 0 auto; }
+
+    .payment-target {
+      padding: 12px 15px;
+      border-radius: 12px;
+      background: #fff7ed;
+      font-weight: 900;
+      border: 1px solid #fed7aa;
+    }
+    .payment-target strong { color: var(--green-dark); font-size: 1.18em; }
+    [aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--green-dark); }
+
+    .example-card {
+      margin: 0 0 20px;
+      padding: 12px 15px;
+      border: 1px solid #ddd6fe;
+      border-radius: 12px;
+      background: #f7f5ff;
+    }
+    .example-card summary { color: var(--green-dark); cursor: pointer; font-weight: 900; }
+    .example-card p {
+      margin: 9px 0 0;
+      font-size: clamp(0.85rem, 1.38vw, 1.02rem);
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+    @media (max-width: 620px) {
+      .example-card p { white-space: normal; }
+    }
+    .hint-button { margin-top: 8px; }
+    .hint-text {
+      margin: 10px 0 0;
+      padding: 12px 14px;
+      border-left: 4px solid var(--yellow);
+      border-radius: 8px;
+      background: #fff7ed;
+      font-weight: 800;
+    }
+
+    /* Διάλογος επανεκκίνησης */
+    .confirm-dialog {
+      width: min(440px, calc(100% - 32px));
+      padding: 26px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      color: var(--ink);
+      box-shadow: var(--shadow);
+    }
+    .confirm-dialog::backdrop { background: rgba(18, 31, 40, .55); }
+    .confirm-dialog h2 { margin-bottom: 8px; }
+    .confirm-dialog p { color: var(--muted); }
+    .dialog-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Μπάρα 4 βημάτων */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      margin: 0 0 28px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--surface);
+      box-shadow: 0 8px 24px rgba(37,67,77,.04);
+    }
+    .step {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 8px;
+      color: #a0aab6;
+      font-size: .92rem;
+      font-weight: 800;
+    }
+    .step b {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border-radius: 50%;
+      background: #f0f2f8;
+      font-size: .9rem;
+    }
+    .step.active { color: var(--green-dark); }
+    .step.active b {
+      color: #fff;
+      background: var(--green);
+      box-shadow: 0 5px 12px rgba(66,99,235,.24);
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin: 0 0 22px;
+    }
+    h2, h3, p { margin-top: 0; }
+    .section-heading h2 {
+      margin-bottom: 5px;
+      font-size: clamp(1.85rem, 3.4vw, 2.55rem);
+      font-weight: 900;
+      letter-spacing: -.035em;
+    }
+    .section-heading p { margin-bottom: 0; color: var(--muted); }
+    .shop-options { display: flex; align-items: center; gap: 12px; }
+    .level-control { display: grid; gap: 4px; color: var(--ink); font-size: .82rem; font-weight: 800; }
+    .level-control select {
+      min-height: 44px;
+      padding: 7px 30px 7px 11px;
+      border: 1px solid #d2d8e6;
+      border-radius: 10px;
+      color: var(--ink);
+      background: #fff;
+      font: inherit;
+    }
+    .level-control select:disabled { color: var(--muted); background: #f1f3f8; }
+    .counter {
+      flex: 0 0 auto;
+      padding: 9px 15px;
+      border-radius: 999px;
+      color: var(--green-dark);
+      background: var(--mint);
+      font-size: .88rem;
+      font-weight: 900;
+    }
+
+    /* Διάταξη καταστήματος και κάρτες προϊόντων με αληθινές φωτογραφίες */
+    .shop-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 325px;
+      align-items: start;
+      gap: 22px;
+    }
+    .products {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .product {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      padding: 13px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--surface);
+      box-shadow: 0 5px 18px rgba(38,49,88,.04);
+      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+    .product:hover {
+      transform: translateY(-3px);
+      border-color: #cbd2ff;
+      box-shadow: 0 12px 26px rgba(37,67,77,.09);
+    }
+    .product-media {
+      position: relative;
+      flex: 0 0 112px;
+      width: 112px;
+      height: 112px;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #f0f2ff;
+      border: 1px solid #e2e7f5;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.6);
+    }
+    .product-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform .25s ease;
+    }
+    .product:hover .product-photo {
+      transform: scale(1.05);
+    }
+    .product-info { min-width: 0; flex: 1; }
+    .product-name {
+      font-size: clamp(1rem, 1.45vw, 1.24rem);
+      font-weight: 900;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow-wrap: normal;
+      word-break: normal;
+    }
+    .price {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 4px 12px;
+      border-radius: 9px;
+      color: var(--green-dark);
+      background: #f2f4ff;
+      font-size: 1.28rem;
+      font-weight: 900;
+    }
+    .add-btn {
+      flex: 0 0 auto;
+      min-height: 48px;
+      padding: 10px 12px;
+      border: 0;
+      border-radius: 11px;
+      color: var(--green-dark);
+      background: var(--mint);
+      font-size: .9rem;
+      font-weight: 900;
+      white-space: nowrap;
+      transition: background .15s, transform .15s;
+    }
+    .add-btn:hover { transform: translateY(-1px); background: #dfe4ff; }
+
+    /* Πάνελ και Καλάθι */
+    .panel {
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    .panel h3 { margin-bottom: 16px; font-size: 1.15rem; font-weight: 900; }
+    .basket { position: sticky; top: 20px; }
+    .basket-items { min-height: 54px; }
+    .basket-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      padding: 10px 0;
+      border-bottom: 1px dashed #e7ecef;
+      font-size: .92rem;
+    }
+    .basket-item-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .basket-thumb {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+    .basket-line > div:first-child { display: flex; flex-direction: column; }
+    .basket-line strong { color: var(--green-dark); }
+    .basket-controls { display: flex; align-items: center; gap: 6px; }
+    .basket-controls button {
+      min-width: 40px;
+      min-height: 40px;
+      padding: 5px 8px;
+      border: 1px solid #d6e5dc;
+      border-radius: 9px;
+      color: var(--green-dark);
+      background: #f2f4ff;
+      font-weight: 900;
+    }
+    .basket-controls .basket-remove {
+      color: #72544f;
+      background: #faf5f3;
+      border-color: #eadbd7;
+      font-size: .78rem;
+      padding: 5px 10px;
+    }
+    .muted { color: var(--muted); }
+    .basket .muted { margin: 0 0 15px; font-size: .91rem; }
+
+    /* Κουμπιά */
+    .primary, .secondary {
+      min-height: 46px;
+      padding: 11px 19px;
+      border: 0;
+      border-radius: 12px;
+      font-weight: 900;
+      transition: transform .15s, box-shadow .15s, background .15s;
+    }
+    .primary {
+      color: #fff;
+      background: var(--green);
+      box-shadow: 0 7px 15px rgba(66,99,235,.2);
+    }
+    .primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      background: var(--green-dark);
+      box-shadow: 0 10px 20px rgba(66,99,235,.25);
+    }
+    .primary:disabled { cursor: not-allowed; opacity: .48; box-shadow: none; }
+    .secondary { color: var(--ink); background: #f0f2f8; }
+    .secondary:hover:not(:disabled) { transform: translateY(-1px); background: #e5e8f0; }
+    .secondary:disabled { cursor: not-allowed; opacity: .5; }
+    .wide { width: 100%; margin-top: 13px; }
+    .top .secondary {
+      color: #fff;
+      background: rgba(255,255,255,.15);
+      border: 1px solid rgba(255,255,255,.3);
+    }
+    .top .secondary:hover { background: rgba(255,255,255,.24); }
+
+    /* Πάνελ υπολογισμού */
+    .task-panel { max-width: 720px; margin: 0 auto; }
+    .calculation-basket {
+      margin: -5px 0 22px;
+      padding: 6px 17px;
+      border-radius: 14px;
+      background: #f6f7fc;
+    }
+    .task-panel h3 { margin: 22px 0 12px; }
+    .choice-row { display: flex; gap: 12px; margin-bottom: 22px; }
+    .operation {
+      flex: 1;
+      min-height: 49px;
+      padding: 11px 15px;
+      border: 2px solid var(--line);
+      border-radius: 12px;
+      color: var(--ink);
+      background: #fff;
+      font-weight: 900;
+      transition: border-color .15s, background .15s, transform .15s;
+    }
+    .operation:hover { transform: translateY(-1px); border-color: #b7a4f5; }
+    .operation.selected {
+      border-color: var(--green);
+      color: var(--green-dark);
+      background: var(--mint);
+    }
+    .task-panel label { display: block; margin-bottom: 8px; font-weight: 800; }
+    .equation {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 16px;
+    }
+    .equation-box, .equation-input {
+      display: grid;
+      min-width: 82px;
+      min-height: 66px;
+      place-items: center;
+      padding: 10px 14px;
+      border: 2px solid #d8dcf5;
+      border-radius: 12px;
+      color: var(--green-dark);
+      background: #f2f4ff;
+      font-size: 1.45rem;
+      font-weight: 900;
+      text-align: center;
+    }
+    .equation-symbol { color: var(--ink); font-size: 1.7rem; font-weight: 900; }
+    .equation-input { width: 114px; border-color: var(--green); background: #fff; }
+    .equation-input:focus { outline: 3px solid rgba(91, 33, 182, .24); outline-offset: 2px; }
+    .feedback { min-height: 1.5em; margin: 14px 0 0; font-weight: 800; }
+    .feedback.good { color: var(--success); }
+    .feedback.bad { color: #c2410c; }
+
+    /* Πληρωμή & Αληθινές Εικόνες Χρημάτων */
+    .payment-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      align-items: start;
+      gap: 22px;
+    }
+    .money-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .money-btn {
+      display: flex;
+      min-height: 212px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 16px 12px;
+      border: 2px solid #e1e5f1;
+      border-radius: 16px;
+      color: var(--ink);
+      background: #fbfdfc;
+      transition: transform .15s, border-color .15s, background .15s, box-shadow .15s;
+    }
+    .money-btn:hover {
+      transform: translateY(-2px);
+      border-color: #aaa1f3;
+      background: #f4f1ff;
+      box-shadow: 0 8px 18px rgba(66, 99, 235, .1);
+    }
+    .money-visual {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 122px;
+      padding: 2px;
+    }
+    .money-photo {
+      display: block;
+      max-width: 100%;
+      max-height: 118px;
+      object-fit: contain;
+    }
+    .note-photo {
+      width: 204px;
+      height: 108px;
+      border-radius: 7px;
+      border: 1px solid rgba(15, 23, 42, .14);
+      box-shadow: 0 5px 12px rgba(24, 34, 56, .22), 0 1px 2px rgba(24, 34, 56, .14);
+    }
+    .coin-photo {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      filter: drop-shadow(0 5px 9px rgba(24, 34, 56, .28));
+    }
+    .money-symbol {
+      display: block;
+      color: var(--green-dark);
+      font-size: 1.52rem;
+      font-weight: 900;
+      line-height: 1.1;
+    }
+    .money-btn small {
+      display: block;
+      color: var(--muted);
+      font-size: 1.02rem;
+      font-weight: 800;
+    }
+
+    .selected-total {
+      margin: 19px 0 4px;
+      padding: 13px 15px;
+      border-radius: 12px;
+      background: #f3f5ff;
+    }
+    .selected-total strong { color: var(--green-dark); font-size: 1.4rem; }
+    .payment-calculation {
+      min-height: 1.6em;
+      margin: 10px 0 14px;
+      padding: 10px 13px;
+      border-left: 4px solid var(--green);
+      border-radius: 8px;
+      color: var(--green-dark);
+      background: #f2f4ff;
+      font-weight: 900;
+      font-size: 1.15rem;
+    }
+    .receipt { border-top: 5px solid var(--yellow); }
+    .receipt p { margin: 8px 0; color: var(--muted); }
+    .big-number {
+      display: block;
+      margin: 8px 0 18px;
+      color: var(--green-dark);
+      font-size: 2.65rem;
+      font-weight: 900;
+    }
+
+    /* Ρέστα */
+    .change-facts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .change-facts > div {
+      padding: 13px 15px;
+      border-radius: 13px;
+      background: #f3f5ff;
+    }
+    .change-facts span, .change-facts strong { display: block; }
+    .change-facts span { color: var(--muted); font-size: .95rem; }
+    .change-facts strong { color: var(--green-dark); font-size: 1.5rem; }
+    #makeChangePanel h2 { margin-bottom: 4px; font-size: 1.45rem; }
+    #makeChangePanel > p:not(.feedback) { color: var(--muted); }
+    #makeChangePanel .money-grid { margin-top: 18px; }
+
+    /* Οθόνη επιτυχίας */
+    .success {
+      max-width: 620px;
+      margin: 35px auto;
+      padding: 48px 30px;
+      text-align: center;
+    }
+    .success-icon {
+      display: grid;
+      width: 76px;
+      height: 76px;
+      margin: 0 auto 18px;
+      place-items: center;
+      border-radius: 50%;
+      color: #fff;
+      background: var(--success);
+      box-shadow: 0 10px 24px rgba(21,128,61,.2);
+      font-size: 2.5rem;
+      font-weight: 900;
+    }
+    .success h2 { margin-bottom: 9px; font-size: 2rem; font-weight: 900; }
+    .success p { margin-bottom: 23px; color: var(--muted); }
+    .hidden { display: none !important; }
+    footer {
+      padding: 0 20px 28px;
+      color: #929eaa;
+      text-align: center;
+      font-size: .84rem;
+    }
+
+    @media (max-width: 850px) {
+      .shop-layout { grid-template-columns: 1fr; }
+      .basket { position: static; }
+      .payment-layout { grid-template-columns: 1fr; }
+      .step { font-size: 1rem; }
+      .primary, .secondary, .operation { min-height: 52px; }
+      .money-btn { min-height: 152px; }
+    }
+    @media (max-width: 620px) {
+      .top { align-items: flex-start; padding: 26px 20px; }
+      .top > button { padding: 9px 12px; font-size: .82rem; }
+      .top h1 { font-size: 1.9rem; }
+      .top p:not(.eyebrow) { max-width: 270px; font-size: .9rem; }
+      main { width: min(100% - 24px, 520px); margin-top: 18px; }
+      .steps { gap: 0; padding: 7px 3px; }
+      .step { flex-direction: column; gap: 4px; padding: 5px 2px; font-size: .72rem; }
+      .step b { width: 29px; height: 29px; }
+      .section-heading { align-items: flex-start; flex-direction: column; }
+      .back-button { width: 100%; }
+      .shop-options { align-items: stretch; flex-direction: column; }
+      .counter { align-self: flex-start; padding: 7px 11px; font-size: .78rem; }
+      .products { grid-template-columns: 1fr; }
+      .add-btn { min-height: 44px; }
+      .panel { padding: 18px; }
+      .payment-layout { grid-template-columns: 1fr; }
+      .money-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .money-btn { min-height: 136px; padding: 10px 6px; }
+      .settings-options { align-items: flex-start; flex-direction: column; }
+      .settings-options button { width: 100%; }
+      .dialog-actions { flex-direction: column-reverse; }
+      .dialog-actions button { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+      }
+    }
+    @media (hover: none) {
+      .product:hover, .add-btn:hover, .primary:hover:not(:disabled),
+      .secondary:hover, .operation:hover, .money-btn:hover { transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <p class="eyebrow">ΔΙΑΔΡΑΣΤΙΚΗ ΕΚΠΑΙΔΕΥΤΙΚΗ ΕΦΑΡΜΟΓΗ</p>
+      <h1>🛒 Το σουπερμάρκετ</h1>
+      <p>Κάνω αγορές • Υπολογίζω • Πληρώνω • Βρίσκω τα ρέστα</p>
+    </div>
+    <button id="restart" class="secondary" type="button">↻ Νέα αγορά</button>
+  </header>
+
+  <main>
+    <!-- Πάνελ Προσβασιμότητας & Εκπαιδευτικού -->
+    <section class="accessibility-controls panel" aria-label="Ρυθμίσεις εμφάνισης και βοήθειας">
+      <h2>Ρυθμίσεις που με βοηθούν</h2>
+      <div class="settings-options">
+        <label><input id="largeTextToggle" type="checkbox"> Μεγαλύτερα γράμματα</label>
+        <label><input id="highContrastToggle" type="checkbox"> Έντονη αντίθεση</label>
+        <label><input id="simpleViewToggle" type="checkbox"> Απλή προβολή</label>
+        <button id="readInstructions" class="secondary" type="button">🔊 Άκουσε τις οδηγίες</button>
+      </div>
+      <p class="muted settings-note">Η εκφώνηση ξεκινά μόνο όταν πατήσεις το κουμπί.</p>
+      <details class="caregiver-settings">
+        <summary>Ρυθμίσεις εκπαιδευτικού ή φροντιστή</summary>
+        <p class="muted">Ρύθμισε τα προϊόντα, τις τιμές και το ποσό πληρωμής πριν ξεκινήσει η αγορά. Οι ρυθμίσεις κλειδώνουν όσο υπάρχουν προϊόντα στο καλάθι.</p>
+        <label class="level-control" for="paymentExtra">Επιπλέον ποσό πληρωμής
+          <select id="paymentExtra" data-config>
+            <option value="0" selected>Ακριβώς το κόστος</option>
+            <option value="1">1 € παραπάνω</option>
+            <option value="2">2 € παραπάνω</option>
+            <option value="5">5 € παραπάνω</option>
+            <option value="10">10 € παραπάνω</option>
+          </select>
+        </label>
+        <div id="caregiverProducts" class="caregiver-products"></div>
+      </details>
+    </section>
+
+    <!-- Μπάρα 4 Βημάτων -->
+    <nav class="steps" aria-label="Βήματα αγοράς">
+      <div class="step active" data-step="1"><b>1</b><span>Αγορές</span></div>
+      <div class="step" data-step="2"><b>2</b><span>Υπολογισμός</span></div>
+      <div class="step" data-step="3"><b>3</b><span>Πληρωμή</span></div>
+      <div class="step" data-step="4"><b>4</b><span>Ρέστα</span></div>
+    </nav>
+
+    <!-- Βήμα 1: Αγορές -->
+    <section id="shopStage" class="stage">
+      <div class="section-heading">
+        <div>
+          <h2>1. Διάλεξε τα προϊόντα σου</h2>
+          <p>Πάτησε «Προσθήκη» για κάθε προϊόν που θέλεις.</p>
+        </div>
+        <div class="shop-options">
+          <label class="level-control" for="productLevel">Πόσα προϊόντα να βλέπω;
+            <select id="productLevel" data-config>
+              <option value="4">4 προϊόντα</option>
+              <option value="6">6 προϊόντα</option>
+              <option value="10" selected>10 προϊόντα</option>
+            </select>
+          </label>
+          <div class="counter" id="itemCount">0 τεμάχια</div>
+        </div>
+      </div>
+      <div class="shop-layout">
+        <div id="products" class="products"></div>
+        <aside class="basket panel">
+          <h3>🧺 Το καλάθι μου</h3>
+          <div id="basketItems" class="basket-items"><p class="muted">Δεν έχεις προσθέσει προϊόντα.</p></div>
+          <button id="undoProduct" class="secondary wide" type="button" disabled>↶ Αναίρεση τελευταίου προϊόντος</button>
+          <button id="toCalculation" class="primary wide" type="button" disabled>Ολοκλήρωσα τις αγορές</button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Βήμα 2: Υπολογισμός -->
+    <section id="calculationStage" class="stage hidden">
+      <div class="section-heading">
+        <div>
+          <h2>2. Υπολόγισε πόσο κοστίζουν όλα</h2>
+          <p>Πρόσθεσε τις τιμές των προϊόντων για να βρεις το συνολικό κόστος.</p>
+        </div>
+        <button id="backToShop" class="secondary back-button" type="button">← Πίσω στις αγορές</button>
+      </div>
+      <div class="panel task-panel">
+        <div id="calculationBasket" class="calculation-basket"></div>
+        <details class="example-card">
+          <summary>Δες ένα παράδειγμα</summary>
+          <p>Αν ένα προϊόν κοστίζει 3 € και ένα άλλο 1 €, προσθέτουμε: <strong>3 € + 1 € = 4 €</strong>.</p>
+        </details>
+        <h3>Ποια πράξη χρειάζεται;</h3>
+        <div class="choice-row">
+          <button class="operation" type="button" data-operation="add">＋ Πρόσθεση</button>
+          <button class="operation" type="button" data-operation="subtract">− Αφαίρεση</button>
+        </div>
+        <label for="totalAnswer">Γράψε το συνολικό κόστος σε ευρώ:</label>
+        <div id="totalEquation" class="equation hidden" aria-label="Πράξη για το συνολικό κόστος"></div>
+        <button id="checkTotal" class="primary" type="button">Έλεγχος απάντησης</button>
+        <p id="totalFeedback" class="feedback" aria-live="polite"></p>
+        <button id="totalHintButton" class="secondary hint-button hidden" type="button">Χρειάζομαι βοήθεια</button>
+        <p id="totalHint" class="hint-text hidden" aria-live="polite"></p>
+        <button id="continueToPayment" class="primary hidden" type="button">Συνέχεια στην πληρωμή</button>
+      </div>
+    </section>
+
+    <!-- Βήμα 3: Πληρωμή -->
+    <section id="paymentStage" class="stage hidden">
+      <div class="section-heading">
+        <div>
+          <h2>3. Πλήρωσε στο ταμείο</h2>
+          <p>Διάλεξε τα χρήματα ώστε να φτάσεις ακριβώς τον στόχο πληρωμής.</p>
+        </div>
+        <button id="backToCalculation" class="secondary back-button" type="button">← Πίσω στον υπολογισμό</button>
+      </div>
+      <div class="payment-layout">
+        <div class="panel">
+          <h3>💶 Τα χρήματά σου</h3>
+          <p class="payment-target">Στόχος πληρωμής: <strong id="paymentTarget"></strong></p>
+          <div id="paymentMoney" class="money-grid"></div>
+          <div class="selected-total">Έχεις επιλέξει: <strong id="paidAmount">0 €</strong></div>
+          <p id="paymentCalculation" class="payment-calculation" aria-live="polite" aria-atomic="true">Η πρόσθεση των χρημάτων θα εμφανιστεί εδώ.</p>
+          <div style="display:flex; flex-wrap:wrap; gap:10px;">
+            <button id="undoPaymentMoney" class="secondary" type="button" disabled>↶ Αναίρεση τελευταίου</button>
+            <button id="clearPayment" class="secondary" type="button">Καθάρισε τα χρήματα</button>
+          </div>
+          <button id="checkPayment" class="primary wide" type="button">Πλήρωσα</button>
+          <p id="paymentFeedback" class="feedback" aria-live="polite"></p>
+        </div>
+        <aside class="panel receipt">
+          <h3>🧾 Απόδειξη</h3>
+          <p>Συνολικό κόστος:</p>
+          <strong id="receiptTotal" class="big-number"></strong>
+          <p class="muted">Το ποσό που επέλεξες πρέπει να καλύπτει το κόστος της αγοράς.</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Βήμα 4: Ρέστα -->
+    <section id="changeStage" class="stage hidden">
+      <div class="section-heading">
+        <div>
+          <h2>4. Υπολόγισε και σχημάτισε τα ρέστα</h2>
+          <p>Αφαίρεσε το κόστος της αγοράς από τα χρήματα που πλήρωσες.</p>
+        </div>
+        <button id="backToPayment" class="secondary back-button" type="button">← Πίσω στην πληρωμή</button>
+      </div>
+      <div class="panel task-panel">
+        <details class="example-card">
+          <summary>Δες ένα παράδειγμα</summary>
+          <p>Αν πλήρωσα 10 € και η αγορά κόστισε 7 €, αφαιρώ: <strong>10 € − 7 € = 3 €</strong> ρέστα.</p>
+        </details>
+        <div class="change-facts">
+          <div><span>Πλήρωσες</span><strong id="changePaid"></strong></div>
+          <div><span>Κόστος αγοράς</span><strong id="changeCost"></strong></div>
+        </div>
+        <h3>Ποια πράξη χρειάζεται για να βρεις τα ρέστα;</h3>
+        <div class="choice-row">
+          <button class="change-operation operation" type="button" data-operation="add">＋ Πρόσθεση</button>
+          <button class="change-operation operation" type="button" data-operation="subtract">− Αφαίρεση</button>
+        </div>
+        <label for="changeAnswer">Γράψε τα ρέστα σε ευρώ:</label>
+        <div id="changeEquation" class="equation hidden" aria-label="Πράξη για τα ρέστα"></div>
+        <button id="checkChange" class="primary" type="button">Έλεγχος απάντησης</button>
+        <p id="changeFeedback" class="feedback" aria-live="polite"></p>
+        <button id="changeHintButton" class="secondary hint-button hidden" type="button">Χρειάζομαι βοήθεια</button>
+        <p id="changeHint" class="hint-text hidden" aria-live="polite"></p>
+      </div>
+
+      <div id="makeChangePanel" class="panel hidden">
+        <h2>Σχημάτισε τα ρέστα</h2>
+        <p>Πάτησε στα χρήματα για να φτιάξεις ακριβώς το ποσό των ρέστων.</p>
+        <div id="changeMoney" class="money-grid"></div>
+        <div class="selected-total">Έχεις σχηματίσει: <strong id="madeAmount">0 €</strong></div>
+        <p id="changeCalculation" class="payment-calculation" aria-live="polite" aria-atomic="true">Η πρόσθεση των χρημάτων θα εμφανιστεί εδώ.</p>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <button id="undoChangeMoney" class="secondary" type="button" disabled>↶ Αναίρεση τελευταίου</button>
+          <button id="clearChange" class="secondary" type="button">Καθάρισε τα χρήματα</button>
+        </div>
+        <button id="checkMadeChange" class="primary" type="button">Έλεγχος χρημάτων</button>
+        <p id="madeFeedback" class="feedback" aria-live="polite"></p>
+        <button id="continueToSuccess" class="primary hidden" type="button">Ολοκλήρωση αγοράς</button>
+      </div>
+    </section>
+
+    <!-- Οθόνη Επιτυχίας -->
+    <section id="successStage" class="stage hidden">
+      <div class="panel success">
+        <div class="success-icon">✓</div>
+        <h2>Η αγορά ολοκληρώθηκε!</h2>
+        <p>Υπολόγισες το κόστος, πλήρωσες και σχημάτισες σωστά τα ρέστα.</p>
+        <button id="newPurchase" class="primary" type="button">Ξεκίνα νέα αγορά</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Επιβεβαίωσης Νέας Αγοράς -->
+  <dialog id="restartDialog" class="confirm-dialog" aria-labelledby="restartTitle">
+    <h2 id="restartTitle">Νέα αγορά;</h2>
+    <p>Η πρόοδός σου θα χαθεί. Θέλεις να ξεκινήσεις από την αρχή;</p>
+    <div class="dialog-actions">
+      <button id="cancelRestart" class="secondary" type="button">Όχι, συνέχισε</button>
+      <button id="confirmRestart" class="primary" type="button">Ναι, νέα αγορά</button>
+    </div>
+  </dialog>
+
+  <footer>Εκπαιδευτική προσομοίωση • Δεν χρησιμοποιούνται πραγματικά χρήματα</footer>
+
+  <script>
+    // Αληθινές φωτογραφίες προϊόντων σουπερμάρκετ + καθαρό fallback σε περίπτωση μη σύνδεσης
+    const products = [
+      {
+        name: "Ψωμί",
+        price: 3,
+        image: "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=320&q=80",
+        fallback: "https://placehold.co/320x320/f3e5d0/5c3a21?text=%CE%A8%CF%89%CE%BC%CE%AF"
+      },
+      {
+        name: "Γάλα",
+        price: 1,
+        image: "https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=320&q=80",
+        fallback: "https://placehold.co/320x320/e8f1fa/1d3557?text=%CE%93%CE%AC%CE%BB%CE%B1"
+      },
+      {
+        name: "Χυμός",
+        price: 6,
+        image: "https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?auto=format&fit=crop&w=320&q=80",
+        fallback: "https://placehold.co/320x320/ffe8cc/9c4221?text=%CE%A7%CF%85%CE%BC%CF%8C%CF%82"
+      },
+      {
+        name: "Μακαρόνια",
+        price: 2,
+        image: "https://images.unsplash.com/photo-1551462147-ff29053bfc14?auto=format&fit=crop&w=320&q=80",
+        fallback: "https://placehold.co/320x320/fef3c7/78350f?text=%CE%9C%CE%B1%CE%BA%CE%B1%CF%81%CF%8C%CE%BD%CE%B9%CE%B1"
+      },
+      {
+        name: "Τυρί",
+        price: 8,
+        image: "https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?auto=format&fit=crop&w=320&q=80",
+        fallback: "https://placehold.co/320x320/fde68a/713f12?text=%CE%A4%CF%85%CF%81%CE%AF"
+      },
+      {
+        name: "Δημητριακά",
+        price: 4,
+        image: "https://images.unsplash.com/photo-1521483451569-e33803c0330c?auto=format&fit=crop&w=320&q=80",
+        fallback: "https://placehold.co/320x320/ffedd5/7c2d12?text=%CE%94%CE%B7%CE%BC%CE%B7%CF%84%CF%81%CE%B9%CE%B1%CE%BA%CE%AC"
+      },
+      {
+        name: "Μπισκότα",
+        price: 9,
+        image: "https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=320&q=80",
+        fallback: "https://placehold.co/320x320/f5d0a9/4a2511?text=%CE%9C%CF%80%CE%B9%CF%83%CE%BA%CF%8C%CF%84%CE%B1"
+      },
+      {
+        name: "Καφές",
+        price: 5,
+        image: "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=320&q=80",
+        fallback: "https://placehold.co/320x320/e6ccb2/3d2314?text=%CE%9A%CE%B1%CF%86%CE%AD%CF%82"
+      },
+      {
+        name: "Μέλι",
+        price: 10,
+        image: "https://images.unsplash.com/photo-1558642452-9d2a7deb7f62?auto=format&fit=crop&w=320&q=80",
+        fallback: "https://placehold.co/320x320/fde047/713f12?text=%CE%9C%CE%AD%CE%BB%CE%B9"
+      },
+      {
+        name: "Ελαιόλαδο",
+        price: 7,
+        image: "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=320&q=80",
+        fallback: "https://placehold.co/320x320/d9f99d/365314?text=%CE%95%CE%BB%CE%B1%CE%B9%CF%8C%CE%BB%CE%B1%CE%B4%CE%BF"
+      }
+    ];
+
+    // Επαληθευμένες υψηλής ανάλυσης φωτογραφίες πραγματικών κερμάτων & χαρτονομισμάτων ευρώ (Wikimedia Commons)
+    const euroMedia = {
+      1: {
+        kind: "coin",
+        label: "Κέρμα 1 ευρώ",
+        src: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/1_euro_coin_common_side_2007.png/320px-1_euro_coin_common_side_2007.png",
+        backupSrc: "https://upload.wikimedia.org/wikipedia/commons/4/45/1_euro_coin_common_side_2007.png"
+      },
+      2: {
+        kind: "coin",
+        label: "Κέρμα 2 ευρώ",
+        src: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/2_euro_coin_common_side_2007.png/320px-2_euro_coin_common_side_2007.png",
+        backupSrc: "https://upload.wikimedia.org/wikipedia/commons/3/3e/2_euro_coin_common_side_2007.png"
+      },
+      5: {
+        kind: "note",
+        label: "Χαρτονόμισμα 5 ευρώ",
+        src: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/EUR_5_obverse_%282013_issue%29.jpg/480px-EUR_5_obverse_%282013_issue%29.jpg",
+        backupSrc: "https://upload.wikimedia.org/wikipedia/commons/2/23/EUR_5_obverse_%282013_issue%29.jpg"
+      },
+      10: {
+        kind: "note",
+        label: "Χαρτονόμισμα 10 ευρώ",
+        src: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/EUR_10_obverse_%282014_issue%29.jpg/480px-EUR_10_obverse_%282014_issue%29.jpg",
+        backupSrc: "https://upload.wikimedia.org/wikipedia/commons/e/e1/EUR_10_obverse_%282014_issue%29.jpg"
+      },
+      20: {
+        kind: "note",
+        label: "Χαρτονόμισμα 20 ευρώ",
+        src: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/EUR_20_obverse_%282015_issue%29.jpg/480px-EUR_20_obverse_%282015_issue%29.jpg",
+        backupSrc: "https://upload.wikimedia.org/wikipedia/commons/7/7d/EUR_20_obverse_%282015_issue%29.jpg"
+      },
+      50: {
+        kind: "note",
+        label: "Χαρτονόμισμα 50 ευρώ",
+        src: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/EUR_50_obverse_%282017_issue%29.jpg/480px-EUR_50_obverse_%282017_issue%29.jpg",
+        backupSrc: "https://upload.wikimedia.org/wikipedia/commons/c/c8/EUR_50_obverse_%282017_issue%29.jpg"
+      }
+    };
+
+    const denominations = [1, 2, 5, 10, 20, 50];
+    let basket = {};
+    let basketHistory = [];
+    let paymentHistory = [];
+    let changeHistory = [];
+    let selectedOperation = null;
+    let changeOperation = null;
+    let paymentCounts = {};
+    let changeCounts = {};
+    let total = 0;
+    let paid = 0;
+    let change = 0;
+    let productLevel = 10;
+    const enabledProducts = new Set(products.map(product => product.name));
+    const hintState = { total: 0, change: 0 };
+
+    const $ = id => document.getElementById(id);
+    const euro = n => `${n} €`;
+
+    function basketTotal() {
+      return products.reduce((sum, p) => sum + (basket[p.name] || 0) * p.price, 0);
+    }
+
+    // Απόδοση καρτών προϊόντων με πραγματικές φωτογραφίες
+    function renderProducts() {
+      const visibleProducts = products
+        .filter(product => enabledProducts.has(product.name))
+        .slice(0, productLevel);
+
+      $("products").innerHTML = visibleProducts.map(p => `
+        <article class="product">
+          <div class="product-media">
+            <img
+              class="product-photo"
+              src="${p.image}"
+              alt="${p.name}"
+              loading="lazy"
+              onerror="this.onerror=null;this.src='${p.fallback}';"
+            >
+          </div>
+          <div class="product-info">
+            <div class="product-name">${p.name}</div>
+            <div class="price">${euro(p.price)}</div>
+          </div>
+          <button class="add-btn" type="button" data-add="${p.name}">＋ Προσθήκη</button>
+        </article>`).join("");
+
+      document.querySelectorAll("[data-add]").forEach(btn =>
+        btn.addEventListener("click", () => addProduct(btn.dataset.add))
+      );
+    }
+
+    function addProduct(name) {
+      basket[name] = (basket[name] || 0) + 1;
+      basketHistory.push({ name, delta: 1 });
+      renderBasket();
+    }
+
+    function undoProduct() {
+      const action = basketHistory.pop();
+      if (!action) return;
+      basket[action.name] = (basket[action.name] || 0) - action.delta;
+      if (basket[action.name] <= 0) delete basket[action.name];
+      renderBasket();
+    }
+
+    function renderBasket() {
+      const chosen = products.filter(p => basket[p.name]);
+      const totalItems = Object.values(basket).reduce((a, b) => a + b, 0);
+      $("itemCount").textContent = `${totalItems} ${totalItems === 1 ? "τεμάχιο" : "τεμάχια"}`;
+
+      $("basketItems").innerHTML = chosen.length ? chosen.map(p => `
+        <div class="basket-line">
+          <div class="basket-item-meta">
+            <img class="basket-thumb" src="${p.image}" alt="" onerror="this.onerror=null;this.src='${p.fallback}';">
+            <div>
+              <span>${p.name} · ${basket[p.name]} ${basket[p.name] === 1 ? "τεμάχιο" : "τεμάχια"}</span>
+              <strong>${euro(p.price * basket[p.name])}</strong>
+            </div>
+          </div>
+          <div class="basket-controls">
+            <button type="button" data-quantity="${p.name}" data-change="-1" aria-label="Μείωση ποσότητας ${p.name}">−</button>
+            <span aria-label="Ποσότητα">${basket[p.name]}</span>
+            <button type="button" data-quantity="${p.name}" data-change="1" aria-label="Αύξηση ποσότητας ${p.name}">＋</button>
+            <button type="button" class="basket-remove" data-remove="${p.name}" aria-label="Αφαίρεση ${p.name}">Αφαίρεση</button>
+          </div>
+        </div>`).join("") : '<p class="muted">Δεν έχεις προσθέσει προϊόντα.</p>';
+
+      $("basketItems").querySelectorAll("[data-quantity]").forEach(btn => btn.addEventListener("click", () => {
+        const name = btn.dataset.quantity;
+        const delta = Number(btn.dataset.change);
+        basket[name] += delta;
+        if (basket[name] <= 0) delete basket[name];
+        basketHistory.push({ name, delta });
+        renderBasket();
+      }));
+
+      $("basketItems").querySelectorAll("[data-remove]").forEach(btn => btn.addEventListener("click", () => {
+        delete basket[btn.dataset.remove];
+        basketHistory = basketHistory.filter(action => action.name !== btn.dataset.remove);
+        renderBasket();
+      }));
+
+      $("productLevel").disabled = chosen.length > 0;
+      syncCaregiverControls();
+      $("toCalculation").disabled = !chosen.length;
+      $("undoProduct").disabled = basketHistory.length === 0;
+    }
+
+    function renderCalculationBasket() {
+      $("calculationBasket").innerHTML = products.filter(p => basket[p.name]).map(p => `
+        <div class="basket-line">
+          <div class="basket-item-meta">
+            <img class="basket-thumb" src="${p.image}" alt="" onerror="this.onerror=null;this.src='${p.fallback}';">
+            <span>${p.name} · ${basket[p.name]} ${basket[p.name] === 1 ? "τεμάχιο" : "τεμάχια"}</span>
+          </div>
+          <strong>${euro(p.price * basket[p.name])}</strong>
+        </div>`).join("");
+    }
+
+    function showStage(name) {
+      ["shopStage", "calculationStage", "paymentStage", "changeStage", "successStage"].forEach(id => $(id).classList.add("hidden"));
+      $(name).classList.remove("hidden");
+      const number = { shopStage: 1, calculationStage: 2, paymentStage: 3, changeStage: 4, successStage: 4 }[name];
+      document.querySelectorAll(".step").forEach(s => {
+        const active = Number(s.dataset.step) === number;
+        s.classList.toggle("active", Number(s.dataset.step) <= number);
+        if (active) s.setAttribute("aria-current", "step");
+        else s.removeAttribute("aria-current");
+      });
+      window.scrollTo({
+        top: 0,
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+      });
+      const heading = $(name).querySelector("h2");
+      if (heading) {
+        heading.setAttribute("tabindex", "-1");
+        heading.focus({ preventScroll: true });
+      }
+    }
+
+    function chooseOperation(buttons, op) {
+      buttons.forEach(b => {
+        const selected = b.dataset.operation === op;
+        b.classList.toggle("selected", selected);
+        b.setAttribute("aria-pressed", String(selected));
+      });
+    }
+
+    function renderTotalEquation() {
+      const equation = $("totalEquation");
+      equation.innerHTML = products
+        .flatMap(product => Array(basket[product.name] || 0).fill(product))
+        .map((product, index) => {
+          const term = `<input class="equation-input total-term-input" type="number" min="0" step="1" inputmode="numeric" aria-label="Τιμή για ${product.name}, τεμάχιο ${index + 1}" placeholder="?">`;
+          return `${index ? '<span class="equation-symbol" aria-hidden="true">+</span>' : ''}${term}`;
+        })
+        .join("") + `<span class="equation-symbol" aria-hidden="true">=</span><input id="totalAnswer" class="equation-input" type="number" min="0" step="1" inputmode="numeric" aria-label="Συνολικό κόστος σε ευρώ" placeholder="?">`;
+
+      equation.classList.remove("hidden");
+      equation.querySelectorAll("input").forEach(input =>
+        input.addEventListener("input", () => $("continueToPayment").classList.add("hidden"))
+      );
+    }
+
+    function renderChangeEquation() {
+      const equation = $("changeEquation");
+      equation.innerHTML = `<input id="changePaidInput" class="equation-input" type="number" min="0" step="1" inputmode="numeric" aria-label="Ποσό που πλήρωσες σε ευρώ" placeholder="?"><span class="equation-symbol" aria-hidden="true">−</span><input id="changeCostInput" class="equation-input" type="number" min="0" step="1" inputmode="numeric" aria-label="Κόστος αγοράς σε ευρώ" placeholder="?"><span class="equation-symbol" aria-hidden="true">=</span><input id="changeAnswer" class="equation-input" type="number" min="0" step="1" inputmode="numeric" aria-label="Ρέστα σε ευρώ" placeholder="?">`;
+      equation.classList.remove("hidden");
+      equation.querySelectorAll("input").forEach(input =>
+        input.addEventListener("input", () => {
+          $("makeChangePanel").classList.add("hidden");
+          $("continueToSuccess").classList.add("hidden");
+        })
+      );
+    }
+
+    document.querySelectorAll(".operation[data-operation]").forEach(btn => {
+      if (btn.classList.contains("change-operation")) return;
+      btn.addEventListener("click", () => {
+          selectedOperation = btn.dataset.operation;
+        chooseOperation([...document.querySelectorAll("#calculationStage .operation")], selectedOperation);
+        $("continueToPayment").classList.add("hidden");
+        if (selectedOperation === "add") resetHint("total");
+        else showHintButton("total");
+        if (selectedOperation === "add") renderTotalEquation();
+        else {
+          $("totalEquation").innerHTML = "";
+          $("totalEquation").classList.add("hidden");
+        }
+        feedback(
+          "totalFeedback",
+          selectedOperation === "add"
+            ? "Σωστά. Τώρα πρόσθεσε τις τιμές και γράψε το συνολικό κόστος."
+            : "Δοκίμασε ξανά. Για να βρεις το συνολικό κόστος, πρόσθεσε τις τιμές.",
+          selectedOperation === "add"
+        );
+      });
+    });
+
+    document.querySelectorAll(".change-operation").forEach(btn => btn.addEventListener("click", () => {
+      changeOperation = btn.dataset.operation;
+      chooseOperation([...document.querySelectorAll(".change-operation")], changeOperation);
+      if (changeOperation === "subtract") resetHint("change");
+      else showHintButton("change");
+      $("makeChangePanel").classList.add("hidden");
+      $("continueToSuccess").classList.add("hidden");
+      if (changeOperation === "subtract") renderChangeEquation();
+      else {
+        $("changeEquation").innerHTML = "";
+        $("changeEquation").classList.add("hidden");
+      }
+      feedback(
+        "changeFeedback",
+        changeOperation === "subtract"
+          ? "Σωστά. Αφαίρεσε το κόστος από τα χρήματα που πλήρωσες."
+          : "Δοκίμασε ξανά. Για να βρεις τα ρέστα, αφαίρεσε το κόστος από τα χρήματα που πλήρωσες.",
+        changeOperation === "subtract"
+      );
+    }));
+
+    $("productLevel").addEventListener("change", () => {
+      productLevel = Number($("productLevel").value);
+      renderProducts();
+    });
+
+    function renderCaregiverProducts() {
+      $("caregiverProducts").innerHTML = products.map((product, index) => `
+        <label class="caregiver-product">
+          <input type="checkbox" data-product-enabled="${index}" data-config ${enabledProducts.has(product.name) ? "checked" : ""}>
+          <img class="caregiver-thumb" src="${product.image}" alt="" onerror="this.onerror=null;this.src='${product.fallback}';">
+          <span>${product.name}</span>
+          <input type="number" min="1" step="1" value="${product.price}" aria-label="Τιμή για ${product.name} σε ευρώ" data-product-price="${index}" data-config>
+        </label>`).join("");
+
+      $("caregiverProducts").querySelectorAll("[data-product-enabled]").forEach(input => input.addEventListener("change", () => {
+        const product = products[Number(input.dataset.productEnabled)];
+        if (input.checked) enabledProducts.add(product.name);
+        else enabledProducts.delete(product.name);
+        renderProducts();
+      }));
+
+      $("caregiverProducts").querySelectorAll("[data-product-price]").forEach(input => input.addEventListener("change", () => {
+        const price = Number(input.value);
+        if (!Number.isInteger(price) || price < 1) {
+          input.value = products[Number(input.dataset.productPrice)].price;
+          return;
+        }
+        products[Number(input.dataset.productPrice)].price = price;
+        renderProducts();
+      }));
+    }
+
+    function syncCaregiverControls() {
+      const locked = Object.keys(basket).length > 0;
+      document.querySelectorAll("[data-config]").forEach(control => control.disabled = locked);
+    }
+
+    $("toCalculation").addEventListener("click", () => {
+      total = basketTotal();
+      selectedOperation = null;
+      $("totalEquation").innerHTML = "";
+      $("totalEquation").classList.add("hidden");
+      $("totalFeedback").textContent = "";
+      $("continueToPayment").classList.add("hidden");
+      resetHint("total");
+      chooseOperation([...document.querySelectorAll("#calculationStage .operation")], null);
+      renderCalculationBasket();
+      showStage("calculationStage");
+    });
+
+    $("checkTotal").addEventListener("click", () => {
+      if (!selectedOperation) {
+        feedback("totalFeedback", "Πρώτα διάλεξε ποια πράξη χρειάζεται.", false);
+        return;
+      }
+      if (selectedOperation !== "add") {
+        showHintButton("total");
+        feedback("totalFeedback", "Σκέψου ξανά: θέλουμε να βρούμε πόσο κοστίζουν όλα μαζί.", false);
+        return;
+      }
+      const termFields = [...document.querySelectorAll(".total-term-input")];
+      const enteredPrices = termFields.map(field => Number(field.value));
+      const answerField = $("totalAnswer");
+      const answer = Number(answerField.value);
+      if (termFields.some(field => field.value === "" || !Number.isInteger(Number(field.value))) || answerField.value === "" || !Number.isInteger(answer)) {
+        feedback("totalFeedback", "Συμπλήρωσε όλες τις τιμές και το συνολικό κόστος με ολόκληρα ποσά σε ευρώ.", false);
+        return;
+      }
+      const expectedPrices = products.flatMap(product => Array(basket[product.name] || 0).fill(product.price));
+      const sortedEntered = [...enteredPrices].sort((a, b) => a - b);
+      const sortedExpected = [...expectedPrices].sort((a, b) => a - b);
+      if (sortedEntered.some((price, index) => price !== sortedExpected[index])) {
+        showHintButton("total");
+        feedback("totalFeedback", "Έλεγξε τις τιμές που έγραψες. Βρες κάθε τιμή δίπλα στο προϊόν στο καλάθι.", false);
+        return;
+      }
+      if (answer !== total) {
+        showHintButton("total");
+        feedback("totalFeedback", "Οι τιμές είναι σωστές, αλλά το συνολικό κόστος δεν είναι ακόμη σωστό. Πρόσθεσε τα ποσά και ξαναδοκίμασε.", false);
+        return;
+      }
+      resetHint("total");
+      feedback("totalFeedback", "Σωστά! Υπολόγισες το συνολικό κόστος.", true);
+      $("continueToPayment").classList.remove("hidden");
+    });
+
+    $("continueToPayment").addEventListener("click", () => {
+      paymentCounts = {};
+      paymentHistory = [];
+      $("undoPaymentMoney").disabled = true;
+      renderMoney("paymentMoney", paymentCounts, "paidAmount");
+      $("receiptTotal").textContent = euro(total);
+      $("paymentTarget").textContent = euro(total + Number($("paymentExtra").value));
+      $("paymentFeedback").textContent = "";
+      showStage("paymentStage");
+    });
+
+    $("backToShop").addEventListener("click", () => showStage("shopStage"));
+    $("backToCalculation").addEventListener("click", () => showStage("calculationStage"));
+    $("backToPayment").addEventListener("click", () => showStage("paymentStage"));
+
+    function feedback(id, msg, good) {
+      $(id).textContent = msg;
+      $(id).className = "feedback " + (good ? "good" : "bad");
+    }
+
+    const hintContent = {
+      total: [
+        "Κοίτα τις τιμές που φαίνονται δίπλα στα προϊόντα του καλαθιού.",
+        "Πρόσθεσε την τιμή κάθε τεμαχίου. Αν έχεις πάνω από ένα ίδιο προϊόν, μέτρησε την τιμή του τόσες φορές."
+      ],
+      change: [
+        "Κοίτα τα ποσά «Πλήρωσες» και «Κόστος αγοράς».",
+        "Ξεκίνα από τα χρήματα που πλήρωσες και αφαίρεσε το κόστος της αγοράς."
+      ]
+    };
+
+    function showHintButton(kind) {
+      $(kind + "HintButton").classList.remove("hidden");
+    }
+
+    function resetHint(kind) {
+      hintState[kind] = 0;
+      $(kind + "HintButton").classList.add("hidden");
+      $(kind + "HintButton").disabled = false;
+      $(kind + "Hint").classList.add("hidden");
+      $(kind + "Hint").textContent = "";
+    }
+
+    function showNextHint(kind) {
+      const hints = hintContent[kind];
+      const index = Math.min(hintState[kind], hints.length - 1);
+      $(kind + "Hint").textContent = hints[index];
+      $(kind + "Hint").classList.remove("hidden");
+      hintState[kind]++;
+      if (hintState[kind] >= hints.length) $(kind + "HintButton").disabled = true;
+    }
+
+    $("totalHintButton").addEventListener("click", () => showNextHint("total"));
+    $("changeHintButton").addEventListener("click", () => showNextHint("change"));
+
+    $("largeTextToggle").addEventListener("change", event =>
+      document.body.classList.toggle("large-text", event.target.checked)
+    );
+    $("highContrastToggle").addEventListener("change", event =>
+      document.body.classList.toggle("high-contrast", event.target.checked)
+    );
+    $("simpleViewToggle").addEventListener("change", event =>
+      document.body.classList.toggle("simple-view", event.target.checked)
+    );
+
+    let speaking = false;
+    const readButton = $("readInstructions");
+    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+      readButton.disabled = true;
+    }
+    readButton.addEventListener("click", () => {
+      if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
+      if (speaking) {
+        window.speechSynthesis.cancel();
+        speaking = false;
+        readButton.textContent = "🔊 Άκουσε τις οδηγίες";
+        return;
+      }
+      const stage = document.querySelector(".stage:not(.hidden)");
+      const heading = stage && stage.querySelector("h2");
+      const instruction = stage && stage.querySelector(".section-heading p");
+      const text = [heading && heading.textContent, instruction && instruction.textContent]
+        .filter(Boolean)
+        .join(". ");
+      if (!text) return;
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "el-GR";
+      utterance.onend = utterance.onerror = () => {
+        speaking = false;
+        readButton.textContent = "🔊 Άκουσε τις οδηγίες";
+      };
+      speaking = true;
+      readButton.textContent = "■ Σταμάτησε την εκφώνηση";
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utterance);
+    });
+
+    function sumCounts(counts) {
+      return denominations.reduce((s, d) => s + d * (counts[d] || 0), 0);
+    }
+
+    // Φωτορεαλιστικό fallback SVG (διμεταλλικά κέρματα με ανάγλυφο χάρτη & αστέρια / χαρτονομίσματα σειράς Ευρώπη)
+    function fallbackEuroSvg(value) {
+      if (value <= 2) {
+        const isOne = value === 1;
+        const ringLight = isOne ? "#f5d77f" : "#f1f5f9";
+        const ringMid = isOne ? "#d4a438" : "#cbd5e1";
+        const ringDark = isOne ? "#8f6716" : "#64748b";
+        const coreLight = isOne ? "#f8fafc" : "#f7dc88";
+        const coreMid = isOne ? "#cbd5e1" : "#d6a437";
+        const coreDark = isOne ? "#64748b" : "#8c6314";
+        const stars = Array.from({ length: 12 }, (_, i) => {
+          const angle = (i * 30 - 90) * Math.PI / 180;
+          const x = 60 + 49 * Math.cos(angle);
+          const y = 60 + 49 * Math.sin(angle);
+          return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.7" fill="#fffbeb" opacity="0.92"/>`;
+        }).join("");
+        return `<svg class="money-photo coin-photo" viewBox="0 0 120 120" role="img" aria-label="Κέρμα ${value} ευρώ">
+          <defs>
+            <radialGradient id="ring-${value}" cx="32%" cy="28%" r="72%">
+              <stop offset="0%" stop-color="${ringLight}"/>
+              <stop offset="58%" stop-color="${ringMid}"/>
+              <stop offset="100%" stop-color="${ringDark}"/>
+            </radialGradient>
+            <radialGradient id="core-${value}" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="${coreLight}"/>
+              <stop offset="55%" stop-color="${coreMid}"/>
+              <stop offset="100%" stop-color="${coreDark}"/>
+            </radialGradient>
+          </defs>
+          <circle cx="60" cy="60" r="57" fill="url(#ring-${value})" stroke="${ringDark}" stroke-width="2"/>
+          <circle cx="60" cy="60" r="53.5" fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="1.5 2"/>
+          ${stars}
+          <circle cx="60" cy="60" r="39" fill="url(#core-${value})" stroke="${coreDark}" stroke-width="1.8"/>
+          <circle cx="60" cy="60" r="36.5" fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="0.9"/>
+          <path d="M62 28c6 2 12 7 13 13 1 5-4 8-3 13 1 4 6 6 5 11-1 6-7 11-12 13-4 1-7-3-10-1-3 2-3 7-7 6-4-1-6-7-4-12 2-5 6-8 6-13 0-5-5-9-3-14 2-6 9-18 15-16z" fill="${coreDark}" opacity="0.22"/>
+          <path d="M56 26v68M63 26v68M70 28v64" stroke="${coreDark}" stroke-opacity="0.24" stroke-width="1"/>
+          <text x="43" y="70" text-anchor="middle" font-family="Georgia,serif" font-size="38" font-weight="700" fill="#1e293b" stroke="#ffffff" stroke-width="0.6" stroke-opacity="0.6">${value}</text>
+          <text x="73" y="61" text-anchor="middle" font-family="Nunito,sans-serif" font-size="11" font-weight="900" letter-spacing="0.5" fill="#1e293b">EURO</text>
+        </svg>`;
+      }
+
+      const themes = {
+        5:  { bg1: "#e5e7eb", bg2: "#cbd5e1", bg3: "#94a3b8", accent: "#475569", arch: "#64748b", emerald: "#059669", style: "ΚΛΑΣΙΚΗ" },
+        10: { bg1: "#fee2e2", bg2: "#fca5a5", bg3: "#f87171", accent: "#b91c1c", arch: "#991b1b", emerald: "#047857", style: "ΡΩΜΑΝΙΚΗ" },
+        20: { bg1: "#dbeafe", bg2: "#93c5fd", bg3: "#60a5fa", accent: "#1d4ed8", arch: "#1e40af", emerald: "#0d9488", style: "ΓΟΤΘΙΚΗ" },
+        50: { bg1: "#ffedd5", bg2: "#fdba74", bg3: "#fb923c", accent: "#c2410c", arch: "#9a3412", emerald: "#059669", style: "ΑΝΑΓΕΝΝΗΣΗ" }
+      };
+      const t = themes[value] || themes[5];
+      return `<svg class="money-photo note-photo" viewBox="0 0 220 114" role="img" aria-label="Χαρτονόμισμα ${value} ευρώ">
+        <defs>
+          <linearGradient id="bg-${value}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${t.bg1}"/>
+            <stop offset="52%" stop-color="${t.bg2}"/>
+            <stop offset="100%" stop-color="${t.bg3}"/>
+          </linearGradient>
+          <linearGradient id="holo-${value}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#e2e8f0" stop-opacity="0.9"/>
+            <stop offset="35%" stop-color="#bae6fd" stop-opacity="0.85"/>
+            <stop offset="70%" stop-color="#fde68a" stop-opacity="0.85"/>
+            <stop offset="100%" stop-color="#cbd5e1" stop-opacity="0.9"/>
+          </linearGradient>
+          <linearGradient id="em-${value}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#34d399"/>
+            <stop offset="50%" stop-color="${t.emerald}"/>
+            <stop offset="100%" stop-color="#064e3b"/>
+          </linearGradient>
+        </defs>
+        <rect x="1.5" y="1.5" width="217" height="111" rx="7" fill="url(#bg-${value})" stroke="${t.accent}" stroke-width="2"/>
+        <rect x="6" y="6" width="208" height="102" rx="4" fill="none" stroke="#ffffff" stroke-opacity="0.65" stroke-width="1"/>
+        <!-- Σημαία ΕΕ -->
+        <rect x="14" y="13" width="26" height="17" rx="1.5" fill="#1e3a8a"/>
+        <circle cx="27" cy="21.5" r="5" fill="none" stroke="#facc15" stroke-width="1.3" stroke-dasharray="1.3 1.3"/>
+        <text x="45" y="21" font-family="Nunito,sans-serif" font-size="6.2" font-weight="900" fill="${t.accent}">BCE ECB ЕЦБ EZB EKP</text>
+        <text x="45" y="28" font-family="Nunito,sans-serif" font-size="5.5" font-weight="800" fill="${t.arch}">ΕΚΤ EKB BĊE EBC</text>
+        <!-- Αρχιτεκτονική πύλη/γέφυρα -->
+        <g fill="${t.arch}" opacity="0.32">
+          <path d="M84 94V52c0-15 11-26 26-26s26 11 26 26v42h-11V54c0-9-6-15-15-15s-15 6-15 15v40H84z"/>
+          <path d="M98 94V58c0-7 5-12 12-12s12 5 12 12v36H98z"/>
+          <rect x="76" y="92" width="68" height="5" rx="1"/>
+        </g>
+        <!-- Ολογραφική ταινία δεξιά -->
+        <rect x="178" y="8" width="18" height="98" fill="url(#holo-${value})" opacity="0.82"/>
+        <circle cx="187" cy="34" r="6" fill="none" stroke="#ffffff" stroke-width="1.2"/>
+        <text x="187" y="37" text-anchor="middle" font-family="Nunito,sans-serif" font-size="8" font-weight="900" fill="${t.accent}">€</text>
+        <circle cx="187" cy="78" r="6" fill="none" stroke="#ffffff" stroke-width="1.2"/>
+        <text x="187" y="81" text-anchor="middle" font-family="Nunito,sans-serif" font-size="7" font-weight="900" fill="${t.accent}">${value}</text>
+        <!-- Μεγάλη ονομαστική αξία πάνω δεξιά -->
+        <text x="208" y="34" text-anchor="end" font-family="Nunito,sans-serif" font-size="24" font-weight="900" fill="${t.accent}" stroke="#ffffff" stroke-width="0.6">${value}</text>
+        <!-- Σμαραγδένιος αριθμός κάτω αριστερά -->
+        <text x="15" y="96" font-family="Nunito,sans-serif" font-size="30" font-weight="900" fill="url(#em-${value})" stroke="#ffffff" stroke-width="0.7">${value}</text>
+        <text x="64" y="86" font-family="Nunito,sans-serif" font-size="11" font-weight="900" fill="${t.accent}">EURO</text>
+        <text x="64" y="97" font-family="Nunito,sans-serif" font-size="10" font-weight="900" fill="${t.arch}">ΕΥΡΩ • ЕВРО</text>
+      </svg>`;
+    }
+
+    // Διαχείριση φόρτωσης φωτογραφίας ευρώ με διπλό fallback (κύριο URL -> backup URL -> φωτορεαλιστικό SVG)
+    function handleEuroImgError(img, value) {
+      if (!img.dataset.triedBackup && euroMedia[value] && euroMedia[value].backupSrc) {
+        img.dataset.triedBackup = "1";
+        img.src = euroMedia[value].backupSrc;
+        return;
+      }
+      img.parentElement.innerHTML = fallbackEuroSvg(value);
+    }
+
+    // Απόδοση πραγματικής φωτογραφίας ευρώ
+    function moneyImage(value) {
+      const item = euroMedia[value];
+      const cls = item.kind === "coin" ? "money-photo coin-photo" : "money-photo note-photo";
+      return `
+        <div class="money-visual">
+          <img
+            class="${cls}"
+            src="${item.src}"
+            alt="${item.label}"
+            loading="lazy"
+            referrerpolicy="no-referrer"
+            onerror="handleEuroImgError(this, ${value})"
+          >
+        </div>`;
+    }
+
+    function renderMoney(containerId, counts, totalId) {
+      $(containerId).innerHTML = denominations.map(d => `
+        <button class="money-btn" type="button" data-money="${d}" aria-pressed="${Boolean(counts[d])}" aria-label="Προσθήκη ${d} ευρώ">
+          ${moneyImage(d)}
+          <span class="money-symbol">${d} €</span>
+          <small>${counts[d] ? `Επιλέχθηκαν: ${counts[d]}` : "Προσθήκη"}</small>
+        </button>`).join("");
+
+      $(containerId).querySelectorAll("[data-money]").forEach(btn => btn.addEventListener("click", () => {
+        const d = Number(btn.dataset.money);
+        counts[d] = (counts[d] || 0) + 1;
+        const history = containerId === "paymentMoney" ? paymentHistory : changeHistory;
+        history.push(d);
+        updateMoneyTotal(counts, totalId);
+        btn.setAttribute("aria-pressed", "true");
+        if (containerId === "paymentMoney") {
+          $("undoPaymentMoney").disabled = false;
+          $("paymentFeedback").textContent = "";
+          $("paymentFeedback").className = "feedback";
+        }
+        if (containerId === "changeMoney") {
+          $("undoChangeMoney").disabled = false;
+          $("continueToSuccess").classList.add("hidden");
+          $("madeFeedback").textContent = "";
+          $("madeFeedback").className = "feedback";
+        }
+        btn.querySelector("small").textContent = `Επιλέχθηκαν: ${counts[d]}`;
+      }));
+      updateMoneyTotal(counts, totalId);
+    }
+
+    function updateMoneyTotal(counts, totalId) {
+      $(totalId).textContent = euro(sumCounts(counts));
+      if (totalId === "paidAmount" || totalId === "madeAmount") {
+        const history = totalId === "paidAmount" ? paymentHistory : changeHistory;
+        const calculationId = totalId === "paidAmount" ? "paymentCalculation" : "changeCalculation";
+        $(calculationId).textContent = history.length
+          ? `${history.map(euro).join(" + ")} = ${euro(sumCounts(counts))}`
+          : "Η πρόσθεση των χρημάτων θα εμφανιστεί εδώ.";
+      }
+    }
+
+    function undoMoney(kind) {
+      const history = kind === "payment" ? paymentHistory : changeHistory;
+      const counts = kind === "payment" ? paymentCounts : changeCounts;
+      const denomination = history.pop();
+      if (denomination === undefined) return;
+      counts[denomination]--;
+      if (counts[denomination] <= 0) delete counts[denomination];
+      if (kind === "payment") {
+        $("undoPaymentMoney").disabled = history.length === 0;
+        $("paymentFeedback").textContent = "";
+        $("paymentFeedback").className = "feedback";
+        renderMoney("paymentMoney", paymentCounts, "paidAmount");
+      } else {
+        $("undoChangeMoney").disabled = history.length === 0;
+        $("madeFeedback").textContent = "";
+        $("madeFeedback").className = "feedback";
+        $("continueToSuccess").classList.add("hidden");
+        renderMoney("changeMoney", changeCounts, "madeAmount");
+      }
+    }
+
+    $("undoProduct").addEventListener("click", undoProduct);
+    $("undoPaymentMoney").addEventListener("click", () => undoMoney("payment"));
+    $("undoChangeMoney").addEventListener("click", () => undoMoney("change"));
+    $("clearPayment").addEventListener("click", () => {
+      paymentCounts = {};
+      paymentHistory = [];
+      $("undoPaymentMoney").disabled = true;
+      renderMoney("paymentMoney", paymentCounts, "paidAmount");
+    });
+
+    $("checkPayment").addEventListener("click", () => {
+      paid = sumCounts(paymentCounts);
+      const target = total + Number($("paymentExtra").value);
+      if (paid === 0) {
+        feedback("paymentFeedback", "Διάλεξε πρώτα τα χρήματα με τα οποία θα πληρώσεις.", false);
+        return;
+      }
+      if (paid < target) {
+        feedback("paymentFeedback", `Έχεις επιλέξει ${euro(paid)}. Πρόσθεσε χρήματα μέχρι να φτάσεις τον στόχο των ${euro(target)}.`, false);
+        return;
+      }
+      if (paid > target) {
+        feedback("paymentFeedback", `Έχεις επιλέξει ${euro(paid)}. Είναι πάνω από τον στόχο των ${euro(target)}. Αφαίρεσε χρήματα και ξαναδοκίμασε.`, false);
+        return;
+      }
+      change = paid - total;
+      $("changePaid").textContent = euro(paid);
+      $("changeCost").textContent = euro(total);
+      $("changeEquation").innerHTML = "";
+      $("changeEquation").classList.add("hidden");
+      changeOperation = null;
+      chooseOperation([...document.querySelectorAll(".change-operation")], null);
+      resetHint("change");
+      $("changeFeedback").textContent = "";
+      $("makeChangePanel").classList.add("hidden");
+      showStage("changeStage");
+    });
+
+    $("checkChange").addEventListener("click", () => {
+      if (!changeOperation) {
+        feedback("changeFeedback", "Πρώτα διάλεξε ποια πράξη χρειάζεται.", false);
+        return;
+      }
+      if (changeOperation !== "subtract") {
+        showHintButton("change");
+        feedback("changeFeedback", "Σκέψου ξανά: για τα ρέστα βρίσκουμε τη διαφορά.", false);
+        return;
+      }
+      const paidInput = $("changePaidInput");
+      const costInput = $("changeCostInput");
+      const answerInput = $("changeAnswer");
+      const enteredPaid = Number(paidInput.value);
+      const enteredCost = Number(costInput.value);
+      const answer = Number(answerInput.value);
+      if ([paidInput, costInput, answerInput].some(input => input.value === "" || !Number.isInteger(Number(input.value)))) {
+        feedback("changeFeedback", "Συμπλήρωσε και τα τρία κουτάκια με ολόκληρα ποσά σε ευρώ.", false);
+        return;
+      }
+      if (enteredPaid !== paid || enteredCost !== total || answer !== change) {
+        showHintButton("change");
+        feedback("changeFeedback", "Έλεγξε τα ποσά που πλήρωσες και το κόστος της αγοράς και αφαίρεσε σωστά.", false);
+        return;
+      }
+      resetHint("change");
+      feedback("changeFeedback", "Σωστά! Τώρα σχημάτισε τα ρέστα με χρήματα.", true);
+      $("makeChangePanel").classList.remove("hidden");
+      $("continueToSuccess").classList.add("hidden");
+      changeCounts = {};
+      changeHistory = [];
+      $("undoChangeMoney").disabled = true;
+      renderMoney("changeMoney", changeCounts, "madeAmount");
+      $("madeFeedback").textContent = "";
+      $("makeChangePanel").scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        block: "start"
+      });
+    });
+
+    $("clearChange").addEventListener("click", () => {
+      changeCounts = {};
+      changeHistory = [];
+      $("undoChangeMoney").disabled = true;
+      $("madeFeedback").textContent = "";
+      $("madeFeedback").className = "feedback";
+      $("continueToSuccess").classList.add("hidden");
+      renderMoney("changeMoney", changeCounts, "madeAmount");
+    });
+
+    $("checkMadeChange").addEventListener("click", () => {
+      $("continueToSuccess").classList.add("hidden");
+      const made = sumCounts(changeCounts);
+      if (made === change) {
+        feedback("madeFeedback", "Μπράβο! Σχημάτισες ακριβώς τα ρέστα.", true);
+        $("continueToSuccess").classList.remove("hidden");
+      } else if (made < change) {
+        feedback("madeFeedback", "Δεν έχεις φτάσει ακόμη το ποσό των ρέστων. Πρόσθεσε χρήματα.", false);
+      } else {
+        feedback("madeFeedback", "Έχεις βάλει περισσότερα χρήματα από τα ρέστα. Καθάρισε και ξαναδοκίμασε.", false);
+      }
+    });
+
+    $("continueToSuccess").addEventListener("click", () => showStage("successStage"));
+
+    function restart() {
+      basket = {};
+      basketHistory = [];
+      paymentHistory = [];
+      changeHistory = [];
+      selectedOperation = null;
+      changeOperation = null;
+      paymentCounts = {};
+      changeCounts = {};
+      total = 0;
+      paid = 0;
+      change = 0;
+      $("productLevel").value = String(productLevel);
+      $("productLevel").disabled = false;
+      $("undoPaymentMoney").disabled = true;
+      $("undoChangeMoney").disabled = true;
+      $("continueToPayment").classList.add("hidden");
+      $("continueToSuccess").classList.add("hidden");
+      resetHint("total");
+      resetHint("change");
+      renderProducts();
+      $("totalEquation").innerHTML = "";
+      $("totalEquation").classList.add("hidden");
+      $("changeEquation").innerHTML = "";
+      $("changeEquation").classList.add("hidden");
+      ["totalFeedback", "paymentFeedback", "changeFeedback", "madeFeedback"].forEach(id => $(id).textContent = "");
+      $("makeChangePanel").classList.add("hidden");
+      renderBasket();
+      showStage("shopStage");
+    }
+
+    const restartDialog = $("restartDialog");
+    function askRestart() {
+      if (typeof restartDialog.showModal === "function") {
+        restartDialog.showModal();
+      } else {
+        restart();
+      }
+    }
+
+    $("restart").addEventListener("click", askRestart);
+    $("newPurchase").addEventListener("click", askRestart);
+    $("cancelRestart").addEventListener("click", () => restartDialog.close());
+    $("confirmRestart").addEventListener("click", () => {
+      restartDialog.close();
+      restart();
+    });
+
+    // Αρχικοποίηση εφαρμογής
+    renderCaregiverProducts();
+    renderProducts();
+    renderBasket();
+    showStage("shopStage");
+    $("backToShop").setAttribute("aria-label", "Επιστροφή στις αγορές χωρίς να χαθεί το καλάθι");
+    $("backToCalculation").setAttribute("aria-label", "Επιστροφή στον υπολογισμό χωρίς να χαθεί η πρόοδος");
+    $("backToPayment").setAttribute("aria-label", "Επιστροφή στην πληρωμή χωρίς να χαθεί η επιλογή χρημάτων");
+  </script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --ink: #1d2940;
+  --muted: #56637a;
+  --brand: #4263eb;
+  --brand-dark: #2c43a8;
+  --brand-soft: #eef1ff;
+  --accent-focus: #5b21b6;
+  --success: #15803d;
+  --success-soft: #ecfdf3;
+  --warn-bg: #fff7ed;
+  --warn-border: #fed7aa;
+  --warn-text: #9a3412;
+  --yellow: #f59e0b;
+  --line: #dfe4f0;
+  --surface: #ffffff;
+  --canvas: #fdf3f3;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+}
+
+html.large-text {
+  font-size: 20px;
+}
+
+html.high-contrast {
+  --ink: #0f172a;
+  --muted: #334155;
+  --brand: #1e40af;
+  --brand-dark: #172554;
+  --brand-soft: #dbeafe;
+  --accent-focus: #3b0764;
+  --line: #64748b;
+  --canvas: #ffffff;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  background-color: var(--canvas);
+  font-family: 'Nunito', 'Trebuchet MS', sans-serif;
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+[tabindex='-1']:focus-visible {
+  outline: 3px solid var(--accent-focus);
+  outline-offset: 3px;
+}
+
+html.simple-view .decorative-rings {
+  display: none;
+}
+
+html.simple-view .surface-shadow {
+  box-shadow: none !important;
+}
+
+.focus-panel {
+  border-color: color-mix(in srgb, var(--brand) 42%, var(--line));
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--brand) 10%, transparent),
+    0 18px 46px rgba(38, 49, 88, 0.11);
+}
+
+html.high-contrast .focus-panel,
+html.simple-view .focus-panel {
+  border-width: 2px;
+  border-color: var(--brand-dark);
+  box-shadow: none;
+}
+
+@keyframes stageFocusEnter {
+  from {
+    opacity: 0.72;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.stage-focus-enter {
+  animation: stageFocusEnter 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes basketPop {
+  0% {
+    transform: scale(0.95);
+  }
+  55% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.basket-pop {
+  animation: basketPop 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes confettiFloat {
+  0% {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.6) rotate(0deg);
+  }
+  20% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(72px) scale(1) rotate(140deg);
+  }
+}
+
+.confetti-piece {
+  animation: confettiFloat 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.receipt-zig {
+  background-image: linear-gradient(135deg, var(--canvas) 50%, transparent 50%),
+    linear-gradient(225deg, var(--canvas) 50%, transparent 50%);
+  background-position: bottom left;
+  background-size: 14px 10px;
+  background-repeat: repeat-x;
+}
+
+html.high-contrast .receipt-zig,
+html.simple-view .receipt-zig {
+  background-image: none;
+}
+
+html.simple-view .stage-focus-enter,
+html.simple-view .basket-pop,
+html.simple-view .confetti-piece {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
