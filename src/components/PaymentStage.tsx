@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useMemo, useState, type DragEvent } from 'react';
+import { forwardRef, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import {
   analyzeWalletForTarget,
   DENOMINATIONS,
@@ -77,7 +77,17 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
     const [sumInput, setSumInput] = useState('');
     const [feedback, setFeedback] = useState<FeedbackState | null>(null);
 
+    const resetKey = useMemo(() => {
+      const walletSignature = DENOMINATIONS.map((denom) => `${denom}:${wallet[denom] || 0}`).join(
+        '|'
+      );
+      return `${walletSignature}#${toCents(total)}`;
+    }, [wallet, total]);
+    const prevResetKeyRef = useRef(resetKey);
+
     useEffect(() => {
+      if (prevResetKeyRef.current === resetKey) return;
+      prevResetKeyRef.current = resetKey;
       setCountOrder([]);
       setDraggedCountPieceId(null);
       setIsDragOverCountTray(false);
@@ -90,7 +100,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
       setIsDragOverTray(false);
       setSumInput('');
       setFeedback(null);
-    }, [wallet, total]);
+    }, [resetKey]);
 
     const walletPieces = useMemo<WalletPiece[]>(() => {
       const pieces: WalletPiece[] = [];

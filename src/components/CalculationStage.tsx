@@ -18,6 +18,7 @@ import {
 } from './VerticalEuroRow';
 
 interface CalculationStageProps {
+  isActive?: boolean;
   allProducts: Product[];
   basket: Record<string, number>;
   total: number;
@@ -27,7 +28,7 @@ interface CalculationStageProps {
 
 export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageProps>(
   function CalculationStage(
-    { allProducts, basket, total, onBackToShop, onContinueToPayment },
+    { isActive = true, allProducts, basket, total, onBackToShop, onContinueToPayment },
     headingRef
   ) {
     const chosenProducts = allProducts.filter((p) => (basket[p.name] || 0) > 0);
@@ -35,6 +36,9 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
       Array.from({ length: basket[product.name] || 0 }, () => product)
     );
     const needsCalculation = expandedItems.length > 1;
+    const basketSignature = expandedItems
+      .map((product) => `${product.id}:${toCents(product.price)}`)
+      .join('|');
 
     const [selectedOperation, setSelectedOperation] = useState<Operation>(null);
     const [placedSlots, setPlacedSlots] = useState<Array<number | null>>(() =>
@@ -50,6 +54,7 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
     const [layoutMode, setLayoutMode] = useState<ArithmeticLayoutMode>('horizontal');
     const [solved, setSolved] = useState(false);
     const autoAdvanceTimerRef = useRef<number | null>(null);
+    const prevSignatureRef = useRef(basketSignature);
 
     const clearAutoAdvance = () => {
       if (autoAdvanceTimerRef.current !== null) {
@@ -61,6 +66,14 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
     useEffect(() => clearAutoAdvance, []);
 
     useEffect(() => {
+      if (!isActive) {
+        clearAutoAdvance();
+      }
+    }, [isActive]);
+
+    useEffect(() => {
+      if (prevSignatureRef.current === basketSignature) return;
+      prevSignatureRef.current = basketSignature;
       clearAutoAdvance();
       setSelectedOperation(null);
       setPlacedSlots(expandedItems.map(() => null));
@@ -72,7 +85,7 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
       setHintIndex(0);
       setHintShownText('');
       setSolved(false);
-    }, [expandedItems.length, total]);
+    }, [basketSignature, expandedItems.length]);
 
     const resetHints = () => {
       setHintVisible(false);

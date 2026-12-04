@@ -505,11 +505,9 @@ export default function App() {
                 onUndoProduct={handleUndoProduct}
                 onProceedToCalculation={() => {
                   if (totalBasketItems <= 1) {
-                    setPaymentKey((k) => k + 1);
                     navigateToStage('payment');
                     return;
                   }
-                  setCalculationKey((k) => k + 1);
                   navigateToStage('calculation');
                 }}
               />
@@ -519,14 +517,12 @@ export default function App() {
               <CalculationStage
                 key={calculationKey}
                 ref={stage === 'calculation' ? stageHeadingRef : undefined}
+                isActive={stage === 'calculation'}
                 allProducts={products}
                 basket={basket}
                 total={basketTotal}
                 onBackToShop={() => navigateToStage('shop')}
-                onContinueToPayment={() => {
-                  setPaymentKey((k) => k + 1);
-                  navigateToStage('payment');
-                }}
+                onContinueToPayment={() => navigateToStage('payment')}
               />
             </div>
 
@@ -551,8 +547,6 @@ export default function App() {
                     navigateToStage('success');
                     return;
                   }
-                  setChangeKey((k) => k + 1);
-                  setCashierKey((k) => k + 1);
                   navigateToStage('change');
                 }}
               />
@@ -562,6 +556,7 @@ export default function App() {
               <ChangeStage
                 key={changeKey}
                 ref={stage === 'change' ? stageHeadingRef : undefined}
+                isActive={stage === 'change'}
                 paid={paidAmount}
                 total={basketTotal}
                 cashierAllowedCents={cashierAllowedCents}

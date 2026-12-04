@@ -24,6 +24,7 @@ import {
 type ChangeTermId = 'paid' | 'cost';
 
 interface ChangeStageProps {
+  isActive?: boolean;
   paid: number;
   total: number;
   cashierAllowedCents?: CashierAllowedCents;
@@ -35,6 +36,7 @@ interface ChangeStageProps {
 export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
   function ChangeStage(
     {
+      isActive = true,
       paid,
       total,
       cashierAllowedCents = DEFAULT_CASHIER_ALLOWED_CENTS,
@@ -46,6 +48,7 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
   ) {
     const change = fromCents(Math.max(0, toCents(paid) - toCents(total)));
     const changeCents = toCents(change);
+    const resetKey = `${toCents(paid)}:${toCents(total)}`;
 
     const [changeOperation, setChangeOperation] = useState<Operation>(null);
     const [placedSlots, setPlacedSlots] = useState<[ChangeTermId | null, ChangeTermId | null]>([
@@ -62,6 +65,7 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
     const [layoutMode, setLayoutMode] = useState<ArithmeticLayoutMode>('horizontal');
     const [equationSolved, setEquationSolved] = useState(false);
     const autoAdvanceTimerRef = useRef<number | null>(null);
+    const prevResetKeyRef = useRef(resetKey);
 
     const clearAutoAdvance = () => {
       if (autoAdvanceTimerRef.current !== null) {
@@ -73,6 +77,14 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
     useEffect(() => clearAutoAdvance, []);
 
     useEffect(() => {
+      if (!isActive) {
+        clearAutoAdvance();
+      }
+    }, [isActive]);
+
+    useEffect(() => {
+      if (prevResetKeyRef.current === resetKey) return;
+      prevResetKeyRef.current = resetKey;
       clearAutoAdvance();
       setChangeOperation(null);
       setPlacedSlots([null, null]);
@@ -84,7 +96,7 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
       setHintIndex(0);
       setHintShownText('');
       setEquationSolved(false);
-    }, [paid, total]);
+    }, [resetKey]);
 
     const resetHints = () => {
       setHintVisible(false);

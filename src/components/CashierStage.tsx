@@ -1,6 +1,7 @@
-import { forwardRef, useEffect, useState, type DragEvent } from 'react';
+import { forwardRef, useEffect, useRef, useState, type DragEvent } from 'react';
 import {
   buildCashierChangeOffer,
+  CENT_DENOMINATIONS,
   DEFAULT_CASHIER_ALLOWED_CENTS,
   formatEuro,
   fromCents,
@@ -93,7 +94,15 @@ export const CashierStage = forwardRef<HTMLHeadingElement, CashierStageProps>(
       setCashierSolved(false);
     };
 
+    const allowedCentsKey = CENT_DENOMINATIONS.map((d) =>
+      cashierAllowedCents[d] ? '1' : '0'
+    ).join('');
+    const offerKey = `${toCents(change)}|${cashierFirstOfferMode}|${allowedCentsKey}`;
+    const prevOfferKeyRef = useRef(offerKey);
+
     useEffect(() => {
+      if (prevOfferKeyRef.current === offerKey) return;
+      prevOfferKeyRef.current = offerKey;
       const nextOffer = buildCashierChangeOffer(change, {
         forceScenario:
           cashierFirstOfferMode === 'random' ? undefined : cashierFirstOfferMode,
@@ -102,7 +111,7 @@ export const CashierStage = forwardRef<HTMLHeadingElement, CashierStageProps>(
       setFirstOfferWasExact(nextOffer.scenario === 'exact');
       setUsedOfferedTotals([nextOffer.offeredTotal]);
       resetOfferState(nextOffer);
-    }, [change, cashierFirstOfferMode, cashierAllowedCents]);
+    }, [offerKey, change, cashierFirstOfferMode, cashierAllowedCents]);
 
     const placeItemInFirstEmptySlot = (sourceIdx: number) => {
       setCountSlots((prev) => {
