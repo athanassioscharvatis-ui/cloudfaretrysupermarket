@@ -152,6 +152,8 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
     const walletTotal = sumMoneyCounts(wallet);
     const walletInsufficient = toCents(walletTotal) < toCents(total);
     const needsWalletCount = !showWalletTotal && walletPieces.length > 1;
+    const needsPaymentAssembly = walletPieces.length > 1;
+    const needsPaymentSum = selectedEntries.length > 1;
     const isPaymentUnlocked = affordabilityStatus === 'enough_confirmed';
 
     const walletAnalysis = useMemo(
@@ -197,9 +199,12 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
       }
     };
 
-    const handleCheckAffordability = () => {
+    const handleCheckAffordability = (choice: 'yes' | 'no') => {
+      setAffordChoice(choice);
+
       if (needsWalletCount) {
         if (countEntries.length < walletPieces.length) {
+          setAffordabilityStatus('pending');
           setAffordFeedback({
             message:
               'Πάτησε ή σύρε πρώτα όλα τα κέρματα και χαρτονομίσματα του πορτοφολιού σου για να μπουν στα κουτάκια μέτρησης.',
@@ -210,6 +215,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
 
         const parsedWallet = parseEuroInput(walletTotalInput);
         if (parsedWallet === null) {
+          setAffordabilityStatus('pending');
           setAffordFeedback({
             message: 'Γράψε πρώτα πόσα € έχεις στο πορτοφόλι σου (π.χ. 10 ή 7,50).',
             good: false,
@@ -217,6 +223,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
           return;
         }
         if (toCents(parsedWallet) !== toCents(walletTotal)) {
+          setAffordabilityStatus('pending');
           setAffordFeedback({
             message:
               'Έλεγξε ξανά το μέτρημα του πορτοφολιού σου. Πρόσθεσε τα χρήματα στα κουτάκια και γράψε το σωστό σύνολο.',
@@ -226,15 +233,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
         }
       }
 
-      if (!affordChoice) {
-        setAffordFeedback({
-          message: 'Διάλεξε αν σου φτάνουν τα χρήματα ή όχι.',
-          good: false,
-        });
-        return;
-      }
-
-      if (affordChoice === 'yes' && walletInsufficient) {
+      if (choice === 'yes' && walletInsufficient) {
         setAffordabilityStatus('pending');
         setAffordFeedback({
           message: `Κοίτα ξανά: έχεις ${formatEuro(walletTotal)} στο πορτοφόλι σου, ενώ το κόστος είναι ${formatEuro(total)}. Δεν σου φτάνουν!`,
@@ -243,7 +242,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
         return;
       }
 
-      if (affordChoice === 'no' && !walletInsufficient) {
+      if (choice === 'no' && !walletInsufficient) {
         setAffordabilityStatus('pending');
         setAffordFeedback({
           message: `Κοίτα ξανά: έχεις ${formatEuro(walletTotal)} στο πορτοφόλι σου και το κόστος είναι ${formatEuro(total)}. Σου φτάνουν!`,
@@ -252,7 +251,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
         return;
       }
 
-      if (affordChoice === 'no' && walletInsufficient) {
+      if (choice === 'no' && walletInsufficient) {
         setAffordabilityStatus('insufficient_confirmed');
         setAffordFeedback({
           message: `Μπράβο! Κατάλαβες σωστά ότι τα ${formatEuro(walletTotal)} δεν φτάνουν για να πληρώσεις ${formatEuro(total)}. Γύρισε πίσω στις αγορές για να αφαιρέσεις κάποιο προϊόν.`,
@@ -266,7 +265,9 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
       setIsDragOverCountTray(false);
       setAffordabilityStatus('enough_confirmed');
       setAffordFeedback({
-        message: `Μπράβο! Έχεις ${formatEuro(walletTotal)} και σου φτάνουν. Τώρα διάλεξε ποια χρήματα θα δώσεις στο ταμείο.`,
+        message: needsPaymentAssembly
+          ? `Μπράβο! Έχεις ${formatEuro(walletTotal)} και σου φτάνουν. Τώρα διάλεξε ποια χρήματα θα δώσεις στο ταμείο.`
+          : `Μπράβο! Έχεις ${formatEuro(walletTotal)} και σου φτάνουν. Πάτησε «Πλήρωσα» για να δώσεις ${formatEuro(walletTotal)}.`,
         good: true,
       });
     };
@@ -317,6 +318,19 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
     };
 
     const handleCheckPayment = () => {
+      if (!needsPaymentAssembly) {
+        const singleAmount = walletPieces[0]?.denom ?? 0;
+        if (toCents(singleAmount) < toCents(total)) {
+          setFeedback({
+            message: `Το ${formatEuro(singleAmount)} δεν φτάνει για το κόστος των ${formatEuro(total)}.`,
+            good: false,
+          });
+          return;
+        }
+        onPaymentComplete(singleAmount);
+        return;
+      }
+
       if (toCents(paid) === 0) {
         setFeedback({
           message: 'Σύρε ή πάτησε πρώτα χρήματα από το πορτοφόλι σου στα κουτάκια πληρωμής.',
@@ -325,23 +339,23 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
         return;
       }
 
-      const parsedSum = parseEuroInput(sumInput);
-      if (parsedSum === null) {
-        setFeedback({
-          message: 'Υπολόγισε και γράψε πόσα € έχεις βάλει για πληρωμή (π.χ. 10 ή 2,50).',
-          good: false,
-        });
-        return;
-      }
-      if (toCents(parsedSum) !== toCents(paid)) {
-        setFeedback({
-          message:
-            history.length > 1
-              ? 'Το άθροισμα των χρημάτων που διάλεξες δεν είναι σωστό. Πρόσθεσε ξανά τα ποσά.'
-              : 'Το ποσό που έγραψες δεν ταιριάζει με το νόμισμα ή χαρτονόμισμα που διάλεξες.',
-          good: false,
-        });
-        return;
+      if (needsPaymentSum) {
+        const parsedSum = parseEuroInput(sumInput);
+        if (parsedSum === null) {
+          setFeedback({
+            message: 'Υπολόγισε και γράψε πόσα € έχεις βάλει για πληρωμή (π.χ. 10 ή 2,50).',
+            good: false,
+          });
+          return;
+        }
+        if (toCents(parsedSum) !== toCents(paid)) {
+          setFeedback({
+            message:
+              'Το άθροισμα των χρημάτων που διάλεξες δεν είναι σωστό. Πρόσθεσε ξανά τα ποσά.',
+            good: false,
+          });
+          return;
+        }
       }
 
       if (toCents(paid) < toCents(total)) {
@@ -385,7 +399,9 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
             </h2>
             <p className="m-0 font-semibold text-[var(--muted)]">
               {isPaymentUnlocked
-                ? 'Σύρε ή πάτησε χρήματα από το πορτοφόλι σου για να τα βάλεις στα κουτάκια πληρωμής.'
+                ? needsPaymentAssembly
+                  ? 'Σύρε ή πάτησε χρήματα από το πορτοφόλι σου για να τα βάλεις στα κουτάκια πληρωμής.'
+                  : `Πάτησε «Πλήρωσα» για να δώσεις ${formatEuro(walletTotal)} στο ταμείο.`
                 : 'Έλεγξε πρώτα αν σου φτάνουν τα χρήματα του πορτοφολιού σου για αυτή την αγορά.'}
             </p>
           </div>
@@ -406,7 +422,9 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
             </h3>
             <p className="mt-0.5 mb-0 text-[0.9rem] font-semibold text-[var(--muted)]">
               {isPaymentUnlocked
-                ? 'Βάλε από το πορτοφόλι σου χρήματα που να καλύπτουν αυτό το ποσό.'
+                ? needsPaymentAssembly
+                  ? 'Βάλε από το πορτοφόλι σου χρήματα που να καλύπτουν αυτό το ποσό.'
+                  : `Θα πληρώσεις με ${formatEuro(walletTotal)}.`
                 : 'Σύγκρινε τα χρήματα του πορτοφολιού σου με αυτό το ποσό.'}
             </p>
           </div>
@@ -461,13 +479,17 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
             </div>
           ) : (
             <div
-              className="grid grid-cols-2 gap-3 sm:grid-cols-3"
+              className={
+                walletPieces.length === 1
+                  ? 'flex justify-center'
+                  : 'grid grid-cols-2 gap-3 sm:grid-cols-3'
+              }
               aria-label="Χρήματα στο πορτοφόλι"
             >
               {walletPieces.map((piece) => {
                 const speechLabel = getDenominationSpeechLabel(piece.denom);
 
-                if (isPaymentUnlocked) {
+                if (isPaymentUnlocked && needsPaymentAssembly) {
                   const isSelected = selectedSet.has(piece.id);
                   return (
                     <button
@@ -562,7 +584,9 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                 return (
                   <div
                     key={piece.id}
-                    className="flex min-h-[168px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-[#dde2ef] bg-[#fbfdfc] px-2.5 py-3"
+                    className={`flex min-h-[168px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-[#dde2ef] bg-[#fbfdfc] px-2.5 py-3 ${
+                      walletPieces.length === 1 ? 'w-full max-w-[240px]' : ''
+                    }`}
                   >
                     <div className="flex w-full items-center justify-center rounded-xl bg-white/85 px-2 py-1.5 ring-1 ring-inset ring-slate-200/70">
                       <EuroVisual value={piece.denom} />
@@ -831,7 +855,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                 </div>
               )}
 
-              <div className="mb-4">
+              <div>
                 <p className="mb-2.5 font-extrabold text-[var(--ink)]">
                   {needsWalletCount ? 2 : 1}. Σου φτάνουν τα χρήματα για να πληρώσεις (Κόστος:{' '}
                   {formatEuro(total)});
@@ -840,11 +864,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                   <button
                     type="button"
                     aria-pressed={affordChoice === 'yes'}
-                    onClick={() => {
-                      setAffordChoice('yes');
-                      setAffordabilityStatus('pending');
-                      setAffordFeedback(null);
-                    }}
+                    onClick={() => handleCheckAffordability('yes')}
                     className={`min-h-[52px] rounded-xl border-2 px-4 py-2.5 text-[0.98rem] font-black transition ${
                       affordChoice === 'yes'
                         ? 'border-[var(--success)] bg-[var(--success-soft)] text-[var(--success)] shadow-[inset_0_0_0_1px_var(--success)]'
@@ -856,11 +876,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                   <button
                     type="button"
                     aria-pressed={affordChoice === 'no'}
-                    onClick={() => {
-                      setAffordChoice('no');
-                      setAffordabilityStatus('pending');
-                      setAffordFeedback(null);
-                    }}
+                    onClick={() => handleCheckAffordability('no')}
                     className={`min-h-[52px] rounded-xl border-2 px-4 py-2.5 text-[0.98rem] font-black transition ${
                       affordChoice === 'no'
                         ? 'border-[var(--warn-border)] bg-[var(--warn-bg)] text-[var(--warn-text)] shadow-[inset_0_0_0_1px_var(--warn-border)]'
@@ -871,14 +887,6 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                   </button>
                 </div>
               </div>
-
-              <button
-                type="button"
-                onClick={handleCheckAffordability}
-                className="min-h-[50px] w-full rounded-xl bg-[var(--brand)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(66,99,235,0.2)] transition hover:bg-[var(--brand-dark)] sm:w-auto"
-              >
-                Έλεγχος πορτοφολιού
-              </button>
 
               {affordabilityStatus === 'insufficient_confirmed' && (
                 <button
@@ -917,6 +925,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                 </div>
               )}
 
+              {needsPaymentAssembly && (
               <div className="mt-5 mb-4">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
                   <label
@@ -1028,7 +1037,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                         </>
                       )}
 
-                      {selectedEntries.length > 0 && (
+                      {needsPaymentSum && (
                         <>
                           <span
                             className="text-[1.6rem] font-black text-[var(--ink)]"
@@ -1126,58 +1135,65 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                       )}
                     </div>
 
-                    <div className="my-1.5 border-t-[3px] border-[var(--ink)]" aria-hidden="true" />
+                    {needsPaymentSum && (
+                      <>
+                        <div className="my-1.5 border-t-[3px] border-[var(--ink)]" aria-hidden="true" />
 
-                    <VerticalEuroRow
-                      eurosId="paymentSumInput"
-                      operator="="
-                      isResult
-                      label={
-                        <span className="text-[1rem] font-black text-[var(--success)]">
-                          Σύνολο πληρωμής
-                        </span>
-                      }
-                      value={sumInput}
-                      onChange={(nextVal) => {
-                        setSumInput(nextVal);
-                        setFeedback(null);
-                      }}
-                      eurosAriaLabel="Σύνολο πληρωμής — Ευρώ"
-                      centsAriaLabel="Σύνολο πληρωμής — Λεπτά"
-                    />
+                        <VerticalEuroRow
+                          eurosId="paymentSumInput"
+                          operator="="
+                          isResult
+                          label={
+                            <span className="text-[1rem] font-black text-[var(--success)]">
+                              Σύνολο πληρωμής
+                            </span>
+                          }
+                          value={sumInput}
+                          onChange={(nextVal) => {
+                            setSumInput(nextVal);
+                            setFeedback(null);
+                          }}
+                          eurosAriaLabel="Σύνολο πληρωμής — Ευρώ"
+                          centsAriaLabel="Σύνολο πληρωμής — Λεπτά"
+                        />
 
-                    <p className="mt-2.5 mb-0 text-[0.8rem] font-semibold text-[var(--muted)]">
-                      Ξεκίνα προσθέτοντας πρώτα τα λεπτά (δεξιά) και μετά τα ευρώ (αριστερά). Αν δεν έχει λεπτά, άφησε το δεξί κουτάκι κενό ή γράψε 00.
-                    </p>
+                        <p className="mt-2.5 mb-0 text-[0.8rem] font-semibold text-[var(--muted)]">
+                          Ξεκίνα προσθέτοντας πρώτα τα λεπτά (δεξιά) και μετά τα ευρώ (αριστερά). Αν δεν έχει λεπτά, άφησε το δεξί κουτάκι κενό ή γράψε 00.
+                        </p>
+                      </>
+                    )}
                   </div>
                 )}
               </div>
+              )}
 
-              <div className="flex flex-wrap gap-2.5">
-                <button
-                  type="button"
-                  onClick={handleUndoMoney}
-                  disabled={history.length === 0}
-                  className="min-h-[48px] rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-4 py-2.5 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  ↶ Αναίρεση τελευταίου
-                </button>
-                <button
-                  type="button"
-                  onClick={handleClearMoney}
-                  className="min-h-[48px] rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-4 py-2.5 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0]"
-                >
-                  Καθάρισε τα χρήματα
-                </button>
-              </div>
+              {needsPaymentAssembly && (
+                <div className="flex flex-wrap gap-2.5">
+                  <button
+                    type="button"
+                    onClick={handleUndoMoney}
+                    disabled={history.length === 0}
+                    className="min-h-[48px] rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-4 py-2.5 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    ↶ Αναίρεση τελευταίου
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleClearMoney}
+                    className="min-h-[48px] rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-4 py-2.5 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0]"
+                  >
+                    Καθάρισε τα χρήματα
+                  </button>
+                </div>
+              )}
 
-              <div className="mt-3.5">
+              <div className={needsPaymentAssembly ? 'mt-3.5' : 'mt-5'}>
                 <button
                   type="button"
                   onClick={handleCheckPayment}
                   className="min-h-[50px] w-full rounded-xl bg-[var(--brand)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(66,99,235,0.2)] transition hover:bg-[var(--brand-dark)] sm:w-auto sm:min-w-[220px]"
                 >
-                  Πλήρωσα
+                  {needsPaymentAssembly ? 'Πλήρωσα' : `Πλήρωσα (${formatEuro(walletTotal)})`}
                 </button>
               </div>
 
