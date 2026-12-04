@@ -1,31 +1,34 @@
-import { forwardRef, useEffect, useRef, useState } from 'react';
+import { forwardRef, useEffect, useState, type DragEvent } from 'react';
 import {
-  buildCashierChangeOffer,
   DEFAULT_CASHIER_ALLOWED_CENTS,
   formatEuro,
   fromCents,
-  getDenominationSpeechLabel,
   HINTS,
   parseEuroInput,
   toCents,
-  type CashierOffer,
-  type CashierScenario,
 } from '../data/products';
 import type {
   CashierAllowedCents,
-  CashierFirstOfferMode,
   FeedbackState,
   Operation,
 } from '../types/supermarket';
-import { EuroVisual } from './EuroVisual';
+import { MathVisualAid } from './MathVisualAid';
+import { SpeakButton } from './SpeakButton';
+import {
+  type ArithmeticLayoutMode,
+  VerticalEuroHeader,
+  VerticalEuroRow,
+  VerticalEuroSlotRow,
+} from './VerticalEuroRow';
+
+type ChangeTermId = 'paid' | 'cost';
 
 interface ChangeStageProps {
   paid: number;
   total: number;
-  simpleView?: boolean;
-  cashierFirstOfferMode?: CashierFirstOfferMode;
   cashierAllowedCents?: CashierAllowedCents;
   onBackToPayment: () => void;
+  onContinueToCashier: () => void;
   onCompleteSuccess: () => void;
 }
 
@@ -34,10 +37,9 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
     {
       paid,
       total,
-      simpleView = false,
-      cashierFirstOfferMode = 'random',
       cashierAllowedCents = DEFAULT_CASHIER_ALLOWED_CENTS,
       onBackToPayment,
+      onContinueToCashier,
       onCompleteSuccess,
     },
     headingRef
@@ -46,60 +48,31 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
     const changeCents = toCents(change);
 
     const [changeOperation, setChangeOperation] = useState<Operation>(null);
-    const [paidInput, setPaidInput] = useState('');
-    const [costInput, setCostInput] = useState('');
+    const [placedSlots, setPlacedSlots] = useState<[ChangeTermId | null, ChangeTermId | null]>([
+      null,
+      null,
+    ]);
+    const [draggedTerm, setDraggedTerm] = useState<ChangeTermId | null>(null);
+    const [dragOverSlotIdx, setDragOverSlotIdx] = useState<number | null>(null);
     const [answerInput, setAnswerInput] = useState('');
     const [changeFeedback, setChangeFeedback] = useState<FeedbackState | null>(null);
     const [hintVisible, setHintVisible] = useState(false);
     const [hintIndex, setHintIndex] = useState(0);
     const [hintShownText, setHintShownText] = useState('');
-
+    const [layoutMode, setLayoutMode] = useState<ArithmeticLayoutMode>('horizontal');
     const [equationSolved, setEquationSolved] = useState(false);
-
-    const [cashierOffer, setCashierOffer] = useState<CashierOffer | null>(null);
-    const [countedIndices, setCountedIndices] = useState<Set<number>>(() => new Set());
-    const [cashierOfferedInput, setCashierOfferedInput] = useState('');
-    const [cashierVerdict, setCashierVerdict] = useState<CashierScenario | null>(null);
-    const [cashierDiffInput, setCashierDiffInput] = useState('');
-    const [cashierFeedback, setCashierFeedback] = useState<FeedbackState | null>(null);
-    const [cashierHintVisible, setCashierHintVisible] = useState(false);
-    const [cashierHintIndex, setCashierHintIndex] = useState(0);
-    const [cashierHintText, setCashierHintText] = useState('');
-    const [cashierSolved, setCashierSolved] = useState(false);
-    const [firstOfferWasExact, setFirstOfferWasExact] = useState(false);
-    const [usedOfferedTotals, setUsedOfferedTotals] = useState<number[]>([]);
-
-    const cashierCheckRef = useRef<HTMLDivElement>(null);
-    const cashierHeadingRef = useRef<HTMLHeadingElement>(null);
-
-    const resetCashierState = (offer: CashierOffer | null) => {
-      setCashierOffer(offer);
-      setCountedIndices(new Set());
-      setCashierOfferedInput('');
-      setCashierVerdict(null);
-      setCashierDiffInput('');
-      setCashierFeedback(null);
-      setCashierHintVisible(false);
-      setCashierHintIndex(0);
-      setCashierHintText('');
-      setCashierSolved(false);
-      if (offer === null) {
-        setFirstOfferWasExact(false);
-        setUsedOfferedTotals([]);
-      }
-    };
 
     useEffect(() => {
       setChangeOperation(null);
-      setPaidInput('');
-      setCostInput('');
+      setPlacedSlots([null, null]);
+      setDraggedTerm(null);
+      setDragOverSlotIdx(null);
       setAnswerInput('');
       setChangeFeedback(null);
       setHintVisible(false);
       setHintIndex(0);
       setHintShownText('');
       setEquationSolved(false);
-      resetCashierState(null);
     }, [paid, total]);
 
     const resetHints = () => {
@@ -108,41 +81,88 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
       setHintShownText('');
     };
 
-    const focusSection = (
-      container: HTMLDivElement | null,
-      heading: HTMLHeadingElement | null
-    ) => {
-      requestAnimationFrame(() => {
-        const reducedMotion =
-          simpleView || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        container?.scrollIntoView({
-          behavior: reducedMotion ? 'auto' : 'smooth',
-          block: 'start',
-        });
-        heading?.focus({ preventScroll: true });
-      });
-    };
-
     const handleSelectOperation = (op: 'add' | 'subtract') => {
       setChangeOperation(op);
       setEquationSolved(false);
-      resetCashierState(null);
 
       if (op === 'subtract') {
         resetHints();
-        setPaidInput('');
-        setCostInput('');
+        setPlacedSlots([null, null]);
+        setDraggedTerm(null);
+        setDragOverSlotIdx(null);
         setAnswerInput('');
         setChangeFeedback({
-          message: 'Σωστά. Αφαίρεσε το κόστος από τα χρήματα που πλήρωσες.',
+          message: 'Σωστά. Βάλε τα δύο ποσά στη σωστή σειρά και γράψε τα ρέστα.',
           good: true,
         });
       } else {
         setHintVisible(true);
         setChangeFeedback({
-          message: 'Δοκίμασε ξανά. Για να βρεις τα ρέστα, αφαίρεσε το κόστος από τα χρήματα που πλήρωσες.',
+          message:
+            'Δοκίμασε ξανά. Για να βρεις τα ρέστα, αφαίρεσε το κόστος από τα χρήματα που πλήρωσες.',
           good: false,
         });
+      }
+    };
+
+    const placeTermInFirstEmptySlot = (termId: ChangeTermId) => {
+      setPlacedSlots((prev) => {
+        if (prev[0] === termId || prev[1] === termId) return prev;
+        if (prev[0] === null) return [termId, prev[1]];
+        if (prev[1] === null) return [prev[0], termId];
+        return prev;
+      });
+      setEquationSolved(false);
+      setChangeFeedback((prev) => (prev && !prev.good ? null : prev));
+    };
+
+    const placeTermInSlot = (termId: ChangeTermId, targetSlotIdx: 0 | 1) => {
+      setPlacedSlots((prev) => {
+        const next: [ChangeTermId | null, ChangeTermId | null] = [
+          prev[0] === termId ? null : prev[0],
+          prev[1] === termId ? null : prev[1],
+        ];
+        next[targetSlotIdx] = termId;
+        return next;
+      });
+      setEquationSolved(false);
+      setChangeFeedback((prev) => (prev && !prev.good ? null : prev));
+    };
+
+    const removeTermFromSlot = (slotIdx: 0 | 1) => {
+      setPlacedSlots((prev) => {
+        if (prev[slotIdx] === null) return prev;
+        const next: [ChangeTermId | null, ChangeTermId | null] = [...prev] as [
+          ChangeTermId | null,
+          ChangeTermId | null,
+        ];
+        next[slotIdx] = null;
+        return next;
+      });
+      setEquationSolved(false);
+    };
+
+    const handleClearSlots = () => {
+      setPlacedSlots([null, null]);
+      setEquationSolved(false);
+    };
+
+    const handleSlotDragOver = (e: DragEvent<HTMLButtonElement>, slotIdx: number) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      if (dragOverSlotIdx !== slotIdx) {
+        setDragOverSlotIdx(slotIdx);
+      }
+    };
+
+    const handleSlotDrop = (e: DragEvent<HTMLButtonElement>, slotIdx: 0 | 1) => {
+      e.preventDefault();
+      const raw = e.dataTransfer.getData('text/plain');
+      const term = raw === 'paid' || raw === 'cost' ? raw : draggedTerm;
+      setDragOverSlotIdx(null);
+      setDraggedTerm(null);
+      if (term === 'paid' || term === 'cost') {
+        placeTermInSlot(term, slotIdx);
       }
     };
 
@@ -171,26 +191,41 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
         return;
       }
 
-      const parsedPaid = parseEuroInput(paidInput);
-      const parsedCost = parseEuroInput(costInput);
-      const parsedAnswer = parseEuroInput(answerInput);
-
-      if (parsedPaid === null || parsedCost === null || parsedAnswer === null) {
+      if (placedSlots[0] === null || placedSlots[1] === null) {
+        setHintVisible(true);
         setChangeFeedback({
-          message: 'Συμπλήρωσε και τα τρία κουτάκια με ποσά σε ευρώ (π.χ. 3 ή 1,50).',
+          message:
+            'Βάλε πρώτα τα δύο ποσά (Πλήρωσες και Κόστος αγοράς) στα κουτάκια της αφαίρεσης.',
           good: false,
         });
         return;
       }
 
-      if (
-        toCents(parsedPaid) !== toCents(paid) ||
-        toCents(parsedCost) !== toCents(total) ||
-        toCents(parsedAnswer) !== changeCents
-      ) {
+      if (toCents(paid) > toCents(total) && (placedSlots[0] !== 'paid' || placedSlots[1] !== 'cost')) {
         setHintVisible(true);
         setChangeFeedback({
-          message: 'Έλεγξε τα ποσά που πλήρωσες και το κόστος της αγοράς και αφαίρεσε σωστά.',
+          message:
+            'Στην αφαίρεση βάζουμε πρώτα το μεγαλύτερο ποσό (Πλήρωσες) και μετά αφαιρούμε το Κόστος αγοράς.',
+          good: false,
+        });
+        return;
+      }
+
+      const parsedAnswer = parseEuroInput(answerInput);
+
+      if (parsedAnswer === null) {
+        setChangeFeedback({
+          message: 'Γράψε τα ρέστα σε ευρώ (π.χ. 3 ή 1,50).',
+          good: false,
+        });
+        return;
+      }
+
+      if (toCents(parsedAnswer) !== changeCents) {
+        setHintVisible(true);
+        setChangeFeedback({
+          message:
+            'Έβαλες σωστά τα ποσά, αλλά τα ρέστα δεν είναι ακόμη σωστά. Αφαίρεσε ξανά και δοκίμασε.',
           good: false,
         });
         return;
@@ -198,158 +233,25 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
 
       resetHints();
       setEquationSolved(true);
-
-      if (changeCents === 0) {
-        resetCashierState(null);
-        setChangeFeedback({
-          message:
-            'Σωστά! Επειδή πλήρωσες ακριβώς το κόστος, τα ρέστα είναι 0 € και δεν χρειάζεται να πάρεις χρήματα.',
-          good: true,
-        });
-        return;
-      }
-
-      const firstOffer = buildCashierChangeOffer(change, {
-        forceScenario:
-          cashierFirstOfferMode === 'random' ? undefined : cashierFirstOfferMode,
-        allowedCents: cashierAllowedCents,
-      });
-      setFirstOfferWasExact(firstOffer.scenario === 'exact');
-      setUsedOfferedTotals([firstOffer.offeredTotal]);
-      resetCashierState(firstOffer);
       setChangeFeedback({
-        message: 'Σωστά! Τώρα έλεγξε τα ρέστα που σου έδωσε ο ταμίας.',
+        message:
+          changeCents === 0
+            ? 'Σωστά! Τα ρέστα είναι 0 €. Πάτησε «Συνέχεια στον έλεγχο ταμία» ή «Ολοκλήρωση αγοράς».'
+            : 'Σωστά! Πάτησε «Συνέχεια στον έλεγχο ταμία» για να ελέγξεις τα ρέστα που θα σου δώσει.',
         good: true,
       });
-      focusSection(cashierCheckRef.current, cashierHeadingRef.current);
     };
 
-    const handleToggleCountedItem = (index: number) => {
-      setCountedIndices((prev) => {
-        const next = new Set(prev);
-        if (next.has(index)) next.delete(index);
-        else next.add(index);
-        return next;
-      });
+    const termCards: Array<{ id: ChangeTermId; icon: string; label: string; amount: number }> = [
+      { id: 'paid', icon: '💳', label: 'Πλήρωσες', amount: paid },
+      { id: 'cost', icon: '🧾', label: 'Κόστος αγοράς', amount: total },
+    ];
+    const termById: Record<ChangeTermId, { icon: string; label: string; amount: number }> = {
+      paid: termCards[0],
+      cost: termCards[1],
     };
+    const anyPlaced = placedSlots[0] !== null || placedSlots[1] !== null;
 
-    const handleSelectVerdict = (verdict: CashierScenario) => {
-      setCashierVerdict(verdict);
-      setCashierFeedback(null);
-      setCashierSolved(false);
-      if (verdict === 'exact') {
-        setCashierDiffInput('');
-      }
-    };
-
-    const handleShowCashierHint = () => {
-      const hints = HINTS.cashierCheck;
-      const idx = Math.min(cashierHintIndex, hints.length - 1);
-      setCashierHintText(hints[idx]);
-      setCashierHintIndex((prev) => prev + 1);
-    };
-
-    const handleCheckCashierOffer = () => {
-      if (!cashierOffer) return;
-
-      const parsedOffered = parseEuroInput(cashierOfferedInput);
-      if (parsedOffered === null) {
-        setCashierHintVisible(true);
-        setCashierFeedback({
-          message: 'Γράψε πρώτα πόσα € σου έδωσε ο ταμίας (π.χ. 3 ή 2,50).',
-          good: false,
-        });
-        setCashierSolved(false);
-        return;
-      }
-
-      if (toCents(parsedOffered) !== toCents(cashierOffer.offeredTotal)) {
-        setCashierHintVisible(true);
-        setCashierFeedback({
-          message:
-            'Έλεγξε ξανά το μέτρημα. Πάτησε κάθε νόμισμα και χαρτονόμισμα για να τα μετρήσεις ένα-ένα.',
-          good: false,
-        });
-        setCashierSolved(false);
-        return;
-      }
-
-      if (!cashierVerdict) {
-        setCashierFeedback({
-          message: 'Διάλεξε αν τα ρέστα είναι σωστά, λιγότερα ή περισσότερα.',
-          good: false,
-        });
-        setCashierSolved(false);
-        return;
-      }
-
-      if (cashierVerdict !== cashierOffer.scenario) {
-        setCashierHintVisible(true);
-        setCashierFeedback({
-          message: `Σύγκρινε τα ${formatEuro(cashierOffer.offeredTotal)} που σου έδωσε με τα ${formatEuro(change)} που έπρεπε να πάρεις.`,
-          good: false,
-        });
-        setCashierSolved(false);
-        return;
-      }
-
-      if (cashierOffer.scenario !== 'exact') {
-        const parsedDiff = parseEuroInput(cashierDiffInput);
-        if (parsedDiff === null) {
-          setCashierHintVisible(true);
-          setCashierFeedback({
-            message:
-              cashierOffer.scenario === 'less'
-                ? 'Συμπλήρωσε πόσα € λείπουν από τα ρέστα (π.χ. 1 ή 0,50).'
-                : 'Συμπλήρωσε πόσα € περισσεύουν από τα ρέστα (π.χ. 1 ή 0,50).',
-            good: false,
-          });
-          setCashierSolved(false);
-          return;
-        }
-
-        if (toCents(parsedDiff) !== toCents(cashierOffer.diff)) {
-          setCashierHintVisible(true);
-          setCashierFeedback({
-            message: `Βρες τη διαφορά ανάμεσα στα ${formatEuro(change)} (σωστά ρέστα) και στα ${formatEuro(cashierOffer.offeredTotal)} (ποσό ταμία).`,
-            good: false,
-          });
-          setCashierSolved(false);
-          return;
-        }
-      }
-
-      setCashierHintVisible(false);
-      setCashierSolved(true);
-      if (cashierOffer.scenario === 'exact') {
-        setCashierFeedback({
-          message: `Μπράβο! Έλεγξες σωστά ότι ο ταμίας σού έδωσε ακριβώς ${formatEuro(change)}.`,
-          good: true,
-        });
-      } else if (cashierOffer.scenario === 'less') {
-        setCashierFeedback({
-          message: `Μπράβο! Κατάλαβες ότι ο ταμίας σού έδωσε ${formatEuro(cashierOffer.offeredTotal)} αντί για ${formatEuro(change)} — λείπουν ${formatEuro(cashierOffer.diff)}.`,
-          good: true,
-        });
-      } else {
-        setCashierFeedback({
-          message: `Μπράβο! Κατάλαβες ότι ο ταμίας σού έδωσε ${formatEuro(cashierOffer.offeredTotal)} αντί για ${formatEuro(change)} — περισσεύουν ${formatEuro(cashierOffer.diff)}.`,
-          good: true,
-        });
-      }
-    };
-
-    const handleNewCashierTrial = () => {
-      const nextOffer = buildCashierChangeOffer(change, {
-        excludeExact: firstOfferWasExact,
-        excludeTotals: usedOfferedTotals,
-        allowedCents: cashierAllowedCents,
-      });
-      setUsedOfferedTotals((prev) => [...prev, nextOffer.offeredTotal]);
-      resetCashierState(nextOffer);
-    };
-
-    const showCashierCheck = equationSolved && changeCents > 0 && cashierOffer !== null;
     const anyCentsSelected =
       cashierAllowedCents[0.1] || cashierAllowedCents[0.2] || cashierAllowedCents[0.5];
 
@@ -362,10 +264,10 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
               tabIndex={-1}
               className="mb-1 text-[clamp(1.65rem,3.2vw,2.35rem)] font-black tracking-[-0.035em] [text-wrap:balance]"
             >
-              4. Υπολόγισε και έλεγξε τα ρέστα
+              4. Υπολόγισε τα ρέστα
             </h2>
             <p className="m-0 font-semibold text-[#178105]">
-              Αφαίρεσε το κόστος από τα χρήματα που πλήρωσες και έλεγξε αν ο ταμίας σού έδωσε σωστά ρέστα.
+              Αφαίρεσε το κόστος από τα χρήματα που πλήρωσες για να βρεις τα ρέστα.
             </p>
           </div>
           <button
@@ -378,11 +280,7 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
           </button>
         </div>
 
-        <div
-          className={`surface-shadow mx-auto max-w-[740px] rounded-[20px] border border-[var(--line)] bg-[var(--surface)] p-5 shadow-[0_18px_50px_rgba(38,49,88,0.09)] sm:p-7 ${
-            showCashierCheck ? 'opacity-90' : 'focus-panel'
-          }`}
-        >
+        <div className="surface-shadow focus-panel mx-auto max-w-[740px] rounded-[20px] border border-[var(--line)] bg-[var(--surface)] p-5 shadow-[0_18px_50px_rgba(38,49,88,0.09)] sm:p-7">
           <details className="mb-5 rounded-xl border border-[#ddd6fe] bg-[#f7f5ff] px-4 py-3">
             <summary className="cursor-pointer font-black text-[var(--brand-dark)]">
               Δες ένα παράδειγμα
@@ -429,6 +327,8 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
             </div>
           </div>
 
+          <MathVisualAid mode="subtract" paid={paid} total={total} />
+
           <h3 className="mb-3 text-[1.15rem] font-black">
             Ποια πράξη χρειάζεται για να βρεις τα ρέστα;
           </h3>
@@ -461,69 +361,265 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
 
           {changeOperation === 'subtract' && (
             <div className="mb-4">
-              <label
-                htmlFor="changeAnswer"
-                className="mb-2.5 block font-extrabold text-[var(--ink)]"
-              >
-                Γράψε τα ρέστα σε ευρώ:
-              </label>
-              <div
-                className="flex flex-wrap items-center gap-2.5"
-                aria-label="Πράξη για τα ρέστα"
-              >
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  placeholder="?"
-                  aria-label="Ποσό που πλήρωσες σε ευρώ"
-                  value={paidInput}
-                  onChange={(e) => {
-                    const raw = e.target.value;
-                    if (!/^[0-9.,]*$/.test(raw)) return;
-                    setPaidInput(raw);
-                    setEquationSolved(false);
-                    resetCashierState(null);
-                  }}
-                  className="min-h-[64px] w-[110px] rounded-xl border-2 border-[var(--brand)] bg-white px-3 py-2 text-center text-[1.4rem] font-black tabular-nums text-[var(--brand-dark)]"
-                />
-                <span className="text-[1.6rem] font-black text-[var(--ink)]" aria-hidden="true">
-                  −
-                </span>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  placeholder="?"
-                  aria-label="Κόστος αγοράς σε ευρώ"
-                  value={costInput}
-                  onChange={(e) => {
-                    const raw = e.target.value;
-                    if (!/^[0-9.,]*$/.test(raw)) return;
-                    setCostInput(raw);
-                    setEquationSolved(false);
-                    resetCashierState(null);
-                  }}
-                  className="min-h-[64px] w-[110px] rounded-xl border-2 border-[var(--brand)] bg-white px-3 py-2 text-center text-[1.4rem] font-black tabular-nums text-[var(--brand-dark)]"
-                />
-                <span className="text-[1.6rem] font-black text-[var(--ink)]" aria-hidden="true">
-                  =
-                </span>
-                <input
-                  id="changeAnswer"
-                  type="text"
-                  inputMode="decimal"
-                  placeholder="?"
-                  aria-label="Ρέστα σε ευρώ"
-                  value={answerInput}
-                  onChange={(e) => {
-                    const raw = e.target.value;
-                    if (!/^[0-9.,]*$/.test(raw)) return;
-                    setAnswerInput(raw);
-                    setEquationSolved(false);
-                    resetCashierState(null);
-                  }}
-                  className="min-h-[64px] w-[110px] rounded-xl border-2 border-[var(--brand)] bg-white px-3 py-2 text-center text-[1.4rem] font-black tabular-nums text-[var(--brand-dark)]"
-                />
+              <div className="mb-4 rounded-2xl border border-[#c9d3f8] bg-[#f4f7ff] p-3.5 sm:p-4">
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <p className="m-0 text-[0.94rem] font-extrabold text-[var(--ink)]">
+                    1. Σύρε ή πάτησε τα δύο ποσά για να τα βάλεις στη σωστή σειρά:
+                  </p>
+                  {anyPlaced && (
+                    <button
+                      type="button"
+                      onClick={handleClearSlots}
+                      className="min-h-[34px] rounded-lg border border-[var(--line)] bg-white px-2.5 py-1 text-[0.8rem] font-black text-[var(--muted)] transition hover:bg-[#eef1f8]"
+                    >
+                      ↺ Άδειασε κουτάκια
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap gap-2.5" aria-label="Ποσά για τοποθέτηση στην αφαίρεση">
+                  {termCards.map((card) => {
+                    const isPlaced = placedSlots[0] === card.id || placedSlots[1] === card.id;
+                    return (
+                      <button
+                        key={card.id}
+                        type="button"
+                        disabled={isPlaced}
+                        draggable={!isPlaced}
+                        onDragStart={(e) => {
+                          e.dataTransfer.effectAllowed = 'move';
+                          e.dataTransfer.setData('text/plain', card.id);
+                          setDraggedTerm(card.id);
+                        }}
+                        onDragEnd={() => {
+                          setDraggedTerm(null);
+                          setDragOverSlotIdx(null);
+                        }}
+                        onClick={() => placeTermInFirstEmptySlot(card.id)}
+                        aria-label={
+                          isPlaced
+                            ? `${card.label} (${formatEuro(card.amount)}) — τοποθετήθηκε`
+                            : `Τοποθέτησε ${card.label} (${formatEuro(card.amount)}) στην αφαίρεση`
+                        }
+                        className={`flex min-h-[54px] items-center gap-2.5 rounded-xl border-2 px-3.5 py-2 text-left transition ${
+                          isPlaced
+                            ? 'cursor-default border-dashed border-[#cbd5e1] bg-white/55 opacity-50'
+                            : 'cursor-grab border-[var(--brand)] bg-white shadow-[0_3px_10px_rgba(30,64,175,0.1)] hover:-translate-y-0.5 hover:bg-[var(--brand-soft)] active:cursor-grabbing'
+                        }`}
+                      >
+                        <span aria-hidden="true" className="text-[1.2rem]">
+                          {card.icon}
+                        </span>
+                        <div className="flex flex-col leading-tight">
+                          <span className="text-[0.86rem] font-black text-[var(--ink)]">
+                            {card.label}
+                          </span>
+                          <span className="text-[1rem] font-black tabular-nums text-[var(--brand-dark)]">
+                            {isPlaced ? '✓ Μπήκε' : formatEuro(card.amount)}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
+
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
+                <label
+                  htmlFor="changeAnswer"
+                  className="block font-extrabold text-[var(--ink)]"
+                >
+                  2. Αφαίρεσε και γράψε τα ρέστα:
+                </label>
+
+                <div
+                  role="group"
+                  aria-label="Διάταξη πράξης"
+                  className="inline-flex rounded-xl border border-[var(--line)] bg-[#f3f5fc] p-1"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={layoutMode === 'horizontal'}
+                    onClick={() => setLayoutMode('horizontal')}
+                    className={`min-h-[38px] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
+                      layoutMode === 'horizontal'
+                        ? 'bg-white text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.08)]'
+                        : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                    }`}
+                  >
+                    ↔ Οριζόντια
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={layoutMode === 'vertical'}
+                    onClick={() => setLayoutMode('vertical')}
+                    className={`min-h-[38px] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
+                      layoutMode === 'vertical'
+                        ? 'bg-white text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.08)]'
+                        : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                    }`}
+                  >
+                    ↕ Κάθετη πράξη
+                  </button>
+                </div>
+              </div>
+
+              {layoutMode === 'horizontal' ? (
+                <div
+                  className="flex flex-wrap items-center gap-2.5"
+                  aria-label="Πράξη για τα ρέστα"
+                >
+                  {([0, 1] as const).map((slotIdx) => {
+                    const placedId = placedSlots[slotIdx];
+                    const placedCard = placedId ? termById[placedId] : undefined;
+                    const isDragOver = dragOverSlotIdx === slotIdx;
+
+                    return (
+                      <div key={`change-slot-${slotIdx}`} className="flex items-center gap-2.5">
+                        {slotIdx === 1 && (
+                          <span
+                            className="text-[1.6rem] font-black text-[var(--ink)]"
+                            aria-hidden="true"
+                          >
+                            −
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => removeTermFromSlot(slotIdx)}
+                          onDragOver={(e) => handleSlotDragOver(e, slotIdx)}
+                          onDragLeave={() =>
+                            setDragOverSlotIdx((prev) => (prev === slotIdx ? null : prev))
+                          }
+                          onDrop={(e) => handleSlotDrop(e, slotIdx)}
+                          aria-label={
+                            placedCard
+                              ? `Θέση ${slotIdx + 1}: ${placedCard.label} ${formatEuro(placedCard.amount)}. Πάτησε για αφαίρεση.`
+                              : `Άδεια θέση ${slotIdx + 1}. Σύρε εδώ ένα ποσό.`
+                          }
+                          title={placedCard ? 'Πάτησε για αφαίρεση' : 'Σύρε εδώ ένα ποσό'}
+                          className={`flex min-h-[68px] min-w-[126px] flex-col items-center justify-center rounded-xl border-2 px-3 py-2 transition ${
+                            placedCard
+                              ? 'border-[var(--brand)] bg-white text-[var(--brand-dark)] hover:bg-[#eef2ff]'
+                              : isDragOver
+                                ? 'border-dashed border-[var(--brand)] bg-[var(--brand-soft)] ring-4 ring-[var(--brand)]/20'
+                                : 'border-dashed border-[#94a3b8] bg-white/80 text-[#64748b]'
+                          }`}
+                        >
+                          {placedCard ? (
+                            <>
+                              <span className="text-[0.75rem] font-extrabold text-[var(--muted)]">
+                                {placedCard.label}
+                              </span>
+                              <span className="text-[1.25rem] font-black leading-tight tabular-nums text-[var(--brand-dark)]">
+                                {formatEuro(placedCard.amount)}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="text-[0.95rem] font-extrabold">
+                              {isDragOver ? 'Άφησέ το!' : '? Σύρε εδώ'}
+                            </span>
+                          )}
+                        </button>
+                      </div>
+                    );
+                  })}
+                  <span className="text-[1.6rem] font-black text-[var(--ink)]" aria-hidden="true">
+                    =
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="changeAnswer"
+                      type="text"
+                      inputMode="decimal"
+                      placeholder="?"
+                      aria-label="Ρέστα σε ευρώ"
+                      value={answerInput}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        if (!/^[0-9.,]*$/.test(raw)) return;
+                        setAnswerInput(raw);
+                        setEquationSolved(false);
+                      }}
+                      className="min-h-[68px] w-[110px] rounded-xl border-2 border-[var(--brand)] bg-white px-3 py-2 text-center text-[1.4rem] font-black tabular-nums text-[var(--brand-dark)]"
+                    />
+                    <span className="text-[1.4rem] font-black text-[var(--ink)]">€</span>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  className="rounded-2xl border border-[#c9d3f8] bg-[#f8faff] p-4 sm:p-5"
+                  aria-label="Κάθετη αφαίρεση για τα ρέστα"
+                >
+                  <VerticalEuroHeader />
+
+                  <div className="divide-y divide-dashed divide-[#e2e8f0]">
+                    {([0, 1] as const).map((slotIdx) => {
+                      const placedId = placedSlots[slotIdx];
+                      const placedCard = placedId ? termById[placedId] : undefined;
+                      const amountCents = placedCard ? toCents(placedCard.amount) : 0;
+                      const eurosText = placedCard
+                        ? String(Math.floor(amountCents / 100))
+                        : '';
+                      const centsText = placedCard
+                        ? String(amountCents % 100).padStart(2, '0')
+                        : '';
+
+                      return (
+                        <VerticalEuroSlotRow
+                          key={`vchange-slot-${slotIdx}`}
+                          operator={slotIdx === 1 ? '−' : undefined}
+                          label={
+                            placedCard ? (
+                              <span className="truncate">{placedCard.label}</span>
+                            ) : (
+                              <span className="text-[var(--muted)]">
+                                {slotIdx === 0 ? 'Πάνω (μεγαλύτερο)' : 'Κάτω (αφαιρώ)'}
+                              </span>
+                            )
+                          }
+                          eurosText={eurosText}
+                          centsText={centsText}
+                          isFilled={Boolean(placedCard)}
+                          isDragOver={dragOverSlotIdx === slotIdx}
+                          emptyAriaLabel={`Άδεια θέση ${slotIdx + 1}. Σύρε εδώ ένα ποσό.`}
+                          filledAriaLabel={
+                            placedCard
+                              ? `Θέση ${slotIdx + 1}: ${placedCard.label} ${formatEuro(placedCard.amount)}. Πάτησε για αφαίρεση.`
+                              : ''
+                          }
+                          onClickSlot={() => removeTermFromSlot(slotIdx)}
+                          onDragOverSlot={(e) => handleSlotDragOver(e, slotIdx)}
+                          onDragLeaveSlot={() =>
+                            setDragOverSlotIdx((prev) => (prev === slotIdx ? null : prev))
+                          }
+                          onDropSlot={(e) => handleSlotDrop(e, slotIdx)}
+                        />
+                      );
+                    })}
+                  </div>
+
+                  <div className="my-1.5 border-t-[3px] border-[var(--ink)]" aria-hidden="true" />
+
+                  <VerticalEuroRow
+                    eurosId="changeAnswer"
+                    operator="="
+                    isResult
+                    label={<span className="text-[1rem] font-black text-[var(--success)]">Ρέστα</span>}
+                    value={answerInput}
+                    onChange={(nextVal) => {
+                      setAnswerInput(nextVal);
+                      setEquationSolved(false);
+                    }}
+                    eurosAriaLabel="Ρέστα — Ευρώ"
+                    centsAriaLabel="Ρέστα — Λεπτά"
+                  />
+
+                  <p className="mt-2.5 mb-0 text-[0.8rem] font-semibold text-[var(--muted)]">
+                    Ξεκίνα αφαιρώντας πρώτα τα λεπτά (δεξιά) και μετά τα ευρώ (αριστερά). Αν δεν έχει λεπτά, άφησε το δεξί κουτάκι κενό ή γράψε 00.
+                  </p>
+                </div>
+              )}
             </div>
           )}
 
@@ -536,25 +632,30 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
               Έλεγχος απάντησης
             </button>
 
+            {equationSolved && (
+              <button
+                type="button"
+                onClick={onContinueToCashier}
+                className="min-h-[48px] rounded-xl bg-[var(--success)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(21,128,61,0.2)] transition hover:bg-[#166534]"
+              >
+                Συνέχεια στον έλεγχο ταμία →
+              </button>
+            )}
+
             {equationSolved && changeCents === 0 && (
-              <div className="flex flex-col items-start gap-2">
-                <button
-                  type="button"
-                  onClick={onCompleteSuccess}
-                  className="min-h-[48px] rounded-xl bg-[var(--success)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(21,128,61,0.2)] transition hover:bg-[#166534]"
-                >
-                  Ολοκλήρωση αγοράς
-                </button>
-                <p className="m-0 text-[0.86rem] font-semibold text-[var(--muted)]">
-                  Για εξάσκηση στον έλεγχο ρέστων, ρύθμισε το πορτοφόλι από τις Ρυθμίσεις εκπαιδευτικού ώστε να πληρώσεις μεγαλύτερο ποσό από το κόστος (και διάλεξε «Να το δέχεται» αν χρειάζεται).
-                </p>
-              </div>
+              <button
+                type="button"
+                onClick={onCompleteSuccess}
+                className="min-h-[48px] rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-5 py-2.5 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0]"
+              >
+                Ολοκλήρωση αγοράς
+              </button>
             )}
           </div>
 
-          <p
+          <div
             aria-live="polite"
-            className={`mt-3.5 min-h-[1.5em] font-extrabold ${
+            className={`mt-3.5 flex min-h-[1.5em] items-center justify-between gap-2 font-extrabold ${
               changeFeedback
                 ? changeFeedback.good
                   ? 'text-[var(--success)]'
@@ -562,8 +663,9 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
                 : ''
             }`}
           >
-            {changeFeedback?.message ?? ''}
-          </p>
+            <span>{changeFeedback?.message ?? ''}</span>
+            {changeFeedback?.message && <SpeakButton text={changeFeedback.message} />}
+          </div>
 
           {hintVisible && (
             <div className="mt-2">
@@ -576,236 +678,17 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
                 Χρειάζομαι βοήθεια
               </button>
               {hintShownText && (
-                <p
+                <div
                   aria-live="polite"
-                  className="mt-2.5 rounded-lg border border-[var(--warn-border)] bg-[var(--warn-bg)] px-3.5 py-2.5 font-extrabold text-[var(--warn-text)]"
+                  className="mt-2.5 flex items-start justify-between gap-2 rounded-lg border border-[var(--warn-border)] bg-[var(--warn-bg)] px-3.5 py-2.5 font-extrabold text-[var(--warn-text)]"
                 >
-                  {hintShownText}
-                </p>
+                  <span>{hintShownText}</span>
+                  <SpeakButton text={hintShownText} />
+                </div>
               )}
             </div>
           )}
         </div>
-
-        {showCashierCheck && cashierOffer && (
-          <div
-            ref={cashierCheckRef}
-            className="surface-shadow focus-panel stage-focus-enter scroll-mt-4 mx-auto mt-6 max-w-[740px] rounded-[20px] border border-[var(--line)] bg-[var(--surface)] p-5 shadow-[0_18px_50px_rgba(38,49,88,0.09)] sm:p-7"
-          >
-            <h2
-              ref={cashierHeadingRef}
-              tabIndex={-1}
-              className="mb-1 text-[1.45rem] font-black"
-            >
-              Έλεγξε τα ρέστα που σου έδωσε ο ταμίας
-            </h2>
-            <p className="mb-4 text-[var(--muted)]">
-              Έπρεπε να πάρεις <strong className="text-[var(--brand-dark)]">{formatEuro(change)}</strong>.
-              Μέτρησε τα χρήματα που σου έδωσε ο ταμίας (πάτησε πάνω τους αν θέλεις να τα σημειώνεις).
-            </p>
-
-            <div
-              className="mb-5 grid grid-cols-2 gap-3 rounded-2xl border border-[#dde2ef] bg-[#f7f9ff] p-3.5 sm:grid-cols-3"
-              aria-label="Χρήματα που έδωσε ο ταμίας"
-            >
-              {cashierOffer.items.map((denom, idx) => {
-                const isCounted = countedIndices.has(idx);
-                const speechLabel = getDenominationSpeechLabel(denom);
-                return (
-                  <button
-                    key={`${denom}-${idx}`}
-                    type="button"
-                    aria-pressed={isCounted}
-                    aria-label={`${speechLabel}${isCounted ? ' — μετρήθηκε' : ''}`}
-                    onClick={() => handleToggleCountedItem(idx)}
-                    className={`flex min-h-[175px] flex-col items-center justify-center gap-2 rounded-2xl border-2 px-2.5 py-3 transition ${
-                      isCounted
-                        ? 'border-[var(--success)] bg-[var(--success-soft)] shadow-[inset_0_0_0_1px_var(--success)]'
-                        : 'border-[#dde2ef] bg-white hover:border-[#aaa1f3]'
-                    }`}
-                  >
-                    <div className="flex w-full items-center justify-center rounded-xl bg-white/85 px-2 py-1.5 ring-1 ring-inset ring-slate-200/70">
-                      <EuroVisual value={denom} />
-                    </div>
-                    <span className="text-[1.35rem] font-black leading-none tabular-nums text-[var(--brand-dark)]">
-                      {formatEuro(denom)}
-                    </span>
-                    <small
-                      className={`text-[0.88rem] font-extrabold ${
-                        isCounted ? 'text-[var(--success)]' : 'text-[var(--muted)]'
-                      }`}
-                    >
-                      {isCounted ? '✓ Μετρήθηκε' : 'Πάτησε για μέτρημα'}
-                    </small>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="mb-5">
-              <label
-                htmlFor="cashierOfferedTotal"
-                className="mb-2 block font-extrabold text-[var(--ink)]"
-              >
-                1. Πόσα € σου έδωσε ο ταμίας;
-              </label>
-              <div className="flex items-center gap-2.5">
-                <input
-                  id="cashierOfferedTotal"
-                  type="text"
-                  inputMode="decimal"
-                  placeholder="?"
-                  value={cashierOfferedInput}
-                  onChange={(e) => {
-                    const raw = e.target.value;
-                    if (!/^[0-9.,]*$/.test(raw)) return;
-                    setCashierOfferedInput(raw);
-                    setCashierSolved(false);
-                    setCashierFeedback(null);
-                  }}
-                  className="min-h-[60px] w-[130px] rounded-xl border-2 border-[var(--brand)] bg-white px-3 py-2 text-center text-[1.4rem] font-black tabular-nums text-[var(--brand-dark)]"
-                />
-                <span className="text-[1.4rem] font-black text-[var(--ink)]">€</span>
-              </div>
-            </div>
-
-            <div className="mb-5">
-              <p className="mb-2.5 font-extrabold text-[var(--ink)]">
-                2. Τι παρατηρείς για τα ρέστα;
-              </p>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                <button
-                  type="button"
-                  aria-pressed={cashierVerdict === 'exact'}
-                  onClick={() => handleSelectVerdict('exact')}
-                  className={`min-h-[52px] rounded-xl border-2 px-3.5 py-2.5 text-[0.95rem] font-black transition ${
-                    cashierVerdict === 'exact'
-                      ? 'border-[var(--success)] bg-[var(--success-soft)] text-[var(--success)] shadow-[inset_0_0_0_1px_var(--success)]'
-                      : 'border-[var(--line)] bg-white text-[var(--ink)] hover:border-[#b7a4f5]'
-                  }`}
-                >
-                  ✓ Είναι σωστά
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={cashierVerdict === 'less'}
-                  onClick={() => handleSelectVerdict('less')}
-                  className={`min-h-[52px] rounded-xl border-2 px-3.5 py-2.5 text-[0.95rem] font-black transition ${
-                    cashierVerdict === 'less'
-                      ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-dark)] shadow-[inset_0_0_0_1px_var(--brand-dark)]'
-                      : 'border-[var(--line)] bg-white text-[var(--ink)] hover:border-[#b7a4f5]'
-                  }`}
-                >
-                  ↓ Μου έδωσε λιγότερα
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={cashierVerdict === 'more'}
-                  onClick={() => handleSelectVerdict('more')}
-                  className={`min-h-[52px] rounded-xl border-2 px-3.5 py-2.5 text-[0.95rem] font-black transition ${
-                    cashierVerdict === 'more'
-                      ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-dark)] shadow-[inset_0_0_0_1px_var(--brand-dark)]'
-                      : 'border-[var(--line)] bg-white text-[var(--ink)] hover:border-[#b7a4f5]'
-                  }`}
-                >
-                  ↑ Μου έδωσε περισσότερα
-                </button>
-              </div>
-            </div>
-
-            {(cashierVerdict === 'less' || cashierVerdict === 'more') && (
-              <div className="mb-5">
-                <label
-                  htmlFor="cashierDiffInput"
-                  className="mb-2 block font-extrabold text-[var(--ink)]"
-                >
-                  {cashierVerdict === 'less' ? '3. Πόσα € λείπουν;' : '3. Πόσα € περισσεύουν;'}
-                </label>
-                <div className="flex items-center gap-2.5">
-                  <input
-                    id="cashierDiffInput"
-                    type="text"
-                    inputMode="decimal"
-                    placeholder="?"
-                    value={cashierDiffInput}
-                    onChange={(e) => {
-                      const raw = e.target.value;
-                      if (!/^[0-9.,]*$/.test(raw)) return;
-                      setCashierDiffInput(raw);
-                      setCashierSolved(false);
-                      setCashierFeedback(null);
-                    }}
-                    className="min-h-[60px] w-[130px] rounded-xl border-2 border-[var(--brand)] bg-white px-3 py-2 text-center text-[1.4rem] font-black tabular-nums text-[var(--brand-dark)]"
-                  />
-                  <span className="text-[1.4rem] font-black text-[var(--ink)]">€</span>
-                </div>
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={handleCheckCashierOffer}
-                className="min-h-[48px] rounded-xl bg-[var(--brand)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(66,99,235,0.2)] transition hover:bg-[var(--brand-dark)]"
-              >
-                Έλεγχος ταμία
-              </button>
-
-              {cashierSolved && (
-                <>
-                  <button
-                    type="button"
-                    onClick={onCompleteSuccess}
-                    className="min-h-[48px] rounded-xl bg-[var(--success)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(21,128,61,0.2)] transition hover:bg-[#166534]"
-                  >
-                    Ολοκλήρωση αγοράς
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleNewCashierTrial}
-                    className="min-h-[48px] rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-4 py-2.5 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0]"
-                  >
-                    ↻ Άλλο παράδειγμα ταμία
-                  </button>
-                </>
-              )}
-            </div>
-
-            <p
-              aria-live="polite"
-              className={`mt-3.5 min-h-[1.5em] font-extrabold ${
-                cashierFeedback
-                  ? cashierFeedback.good
-                    ? 'text-[var(--success)]'
-                    : 'text-[#c2410c]'
-                  : ''
-              }`}
-            >
-              {cashierFeedback?.message ?? ''}
-            </p>
-
-            {cashierHintVisible && (
-              <div className="mt-2">
-                <button
-                  type="button"
-                  onClick={handleShowCashierHint}
-                  disabled={cashierHintIndex >= HINTS.cashierCheck.length}
-                  className="min-h-[46px] rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-4 py-2 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Χρειάζομαι βοήθεια
-                </button>
-                {cashierHintText && (
-                  <p
-                    aria-live="polite"
-                    className="mt-2.5 rounded-lg border border-[var(--warn-border)] bg-[var(--warn-bg)] px-3.5 py-2.5 font-extrabold text-[var(--warn-text)]"
-                  >
-                    {cashierHintText}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-        )}
       </section>
     );
   }

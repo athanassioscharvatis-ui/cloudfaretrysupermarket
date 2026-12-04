@@ -1,4 +1,4 @@
-export type Stage = 'shop' | 'calculation' | 'payment' | 'change' | 'success';
+export type Stage = 'shop' | 'calculation' | 'payment' | 'change' | 'cashier' | 'success';
 
 export type Operation = 'add' | 'subtract' | null;
 
@@ -12,7 +12,7 @@ export type WalletOverpayMode = 'correct' | 'accept';
 
 export type CashierFirstOfferMode = 'random' | 'exact' | 'wrong';
 
-export type BudgetMode = 'none' | 'wallet' | 'custom';
+export type BudgetMode = 'none' | 'wallet';
 
 export type WalletCounts = Partial<Record<Denomination, number>>;
 

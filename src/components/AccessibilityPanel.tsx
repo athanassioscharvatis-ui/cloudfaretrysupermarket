@@ -21,6 +21,7 @@ import type {
   WalletCounts,
   WalletOverpayMode,
 } from '../types/supermarket';
+import { EuroVisual } from './EuroVisual';
 import { ProductIllustration } from './ProductIllustration';
 import walletImg from '../assets/images/real_leather_wallet_1796287542052.jpg';
 
@@ -89,12 +90,6 @@ function DecimalEuroInput({
 }
 
 interface AccessibilityPanelProps {
-  largeText: boolean;
-  onToggleLargeText: (checked: boolean) => void;
-  highContrast: boolean;
-  onToggleHighContrast: (checked: boolean) => void;
-  simpleView: boolean;
-  onToggleSimpleView: (checked: boolean) => void;
   speechSupported: boolean;
   speaking: boolean;
   onToggleSpeak: () => void;
@@ -108,8 +103,6 @@ interface AccessibilityPanelProps {
   onCustomWalletChange: (wallet: WalletCounts) => void;
   budgetMode: BudgetMode;
   onBudgetModeChange: (mode: BudgetMode) => void;
-  budgetLimit: number;
-  onBudgetLimitChange: (limit: number) => void;
   activeBudget: number | null;
   shoppingListEnabled: boolean;
   onToggleShoppingList: (enabled: boolean) => void;
@@ -121,38 +114,12 @@ interface AccessibilityPanelProps {
   onToggleProductEnabled: (id: string) => void;
   onProductPriceChange: (id: string, price: number) => void;
   caregiverNotice: string;
+  showWalletTotal: boolean;
+  onToggleShowWalletTotal: (show: boolean) => void;
+  onResetSettings: () => void;
 }
 
-const WALLET_PRESETS: Array<{ label: string; wallet: WalletCounts }> = [
-  {
-    label: 'Μόνο 1×10 €',
-    wallet: { 0.1: 0, 0.2: 0, 0.5: 0, 1: 0, 2: 0, 5: 0, 10: 1, 20: 0, 50: 0 },
-  },
-  {
-    label: 'Μόνο 1×20 €',
-    wallet: { 0.1: 0, 0.2: 0, 0.5: 0, 1: 0, 2: 0, 5: 0, 10: 0, 20: 1, 50: 0 },
-  },
-  {
-    label: 'Μόνο 1×50 €',
-    wallet: { 0.1: 0, 0.2: 0, 0.5: 0, 1: 0, 2: 0, 5: 0, 10: 0, 20: 0, 50: 1 },
-  },
-  {
-    label: 'Ανάμεικτο (2 € + 5 € + 10 € + 20 €)',
-    wallet: { 0.1: 0, 0.2: 0, 0.5: 0, 1: 0, 2: 1, 5: 1, 10: 1, 20: 1, 50: 0 },
-  },
-  {
-    label: 'Ανάμεικτο με λεπτά',
-    wallet: { 0.1: 2, 0.2: 2, 0.5: 1, 1: 1, 2: 1, 5: 1, 10: 1, 20: 0, 50: 0 },
-  },
-];
-
 export function AccessibilityPanel({
-  largeText,
-  onToggleLargeText,
-  highContrast,
-  onToggleHighContrast,
-  simpleView,
-  onToggleSimpleView,
   speechSupported,
   speaking,
   onToggleSpeak,
@@ -166,8 +133,6 @@ export function AccessibilityPanel({
   onCustomWalletChange,
   budgetMode,
   onBudgetModeChange,
-  budgetLimit,
-  onBudgetLimitChange,
   activeBudget,
   shoppingListEnabled,
   onToggleShoppingList,
@@ -179,6 +144,9 @@ export function AccessibilityPanel({
   onToggleProductEnabled,
   onProductPriceChange,
   caregiverNotice,
+  showWalletTotal,
+  onToggleShowWalletTotal,
+  onResetSettings,
 }: AccessibilityPanelProps) {
   const [caregiverOpen, setCaregiverOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -279,10 +247,10 @@ export function AccessibilityPanel({
                 id="caregiverSettingsTitle"
                 className="m-0 text-[1.25rem] font-black text-[var(--ink)]"
               >
-                ⚙️ Ρυθμίσεις εκπαιδευτικού & προσβασιμότητας
+                ⚙️ Ρυθμίσεις εκπαιδευτικού
               </h2>
               <p className="mt-0.5 mb-0 text-[0.86rem] font-semibold text-[var(--muted)]">
-                Προσαρμόστε την εμφάνιση, το πορτοφόλι, τον προϋπολογισμό, τη λίστα αγορών και τα προϊόντα.
+                Προσαρμόστε το πορτοφόλι, τον προϋπολογισμό, τη λίστα αγορών και τα προϊόντα.
               </p>
             </div>
             <button
@@ -297,63 +265,7 @@ export function AccessibilityPanel({
 
           {/* Modal Scrollable Body */}
           <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
-            {/* 1. Accessibility Controls */}
-            <div className="rounded-2xl border border-[var(--line)] bg-[#f8f9fd] p-4">
-              <h3 className="mb-3 text-[0.98rem] font-black text-[var(--ink)]">
-                👁️ Προσβασιμότητα & Εμφάνιση
-              </h3>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                <button
-                  type="button"
-                  aria-pressed={largeText}
-                  onClick={() => onToggleLargeText(!largeText)}
-                  className={`flex min-h-[48px] items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-[0.9rem] font-extrabold transition ${
-                    largeText
-                      ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-dark)] shadow-[inset_0_0_0_1px_var(--brand)]'
-                      : 'border-[var(--line)] bg-white text-[var(--ink)] hover:bg-[#eef1f8]'
-                  }`}
-                >
-                  <span>Μεγαλύτερα γράμματα</span>
-                  <span className="text-[0.82rem] font-black">
-                    {largeText ? '✓ Ναι' : 'Όχι'}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  aria-pressed={highContrast}
-                  onClick={() => onToggleHighContrast(!highContrast)}
-                  className={`flex min-h-[48px] items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-[0.9rem] font-extrabold transition ${
-                    highContrast
-                      ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-dark)] shadow-[inset_0_0_0_1px_var(--brand)]'
-                      : 'border-[var(--line)] bg-white text-[var(--ink)] hover:bg-[#eef1f8]'
-                  }`}
-                >
-                  <span>◐ Έντονη αντίθεση</span>
-                  <span className="text-[0.82rem] font-black">
-                    {highContrast ? '✓ Ναι' : 'Όχι'}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  aria-pressed={simpleView}
-                  onClick={() => onToggleSimpleView(!simpleView)}
-                  className={`flex min-h-[48px] items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-[0.9rem] font-extrabold transition ${
-                    simpleView
-                      ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-dark)] shadow-[inset_0_0_0_1px_var(--brand)]'
-                      : 'border-[var(--line)] bg-white text-[var(--ink)] hover:bg-[#eef1f8]'
-                  }`}
-                >
-                  <span>▭ Απλή προβολή</span>
-                  <span className="text-[0.82rem] font-black">
-                    {simpleView ? '✓ Ναι' : 'Όχι'}
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            {/* 2. Wallet & Change Rules */}
+            {/* 1. Wallet & Change Rules */}
             <div className="rounded-2xl border border-[var(--line)] bg-[#f8f9fd] p-4">
               <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                 <h3 className="m-0 flex items-center gap-2.5 text-[0.98rem] font-black text-[var(--ink)]">
@@ -373,19 +285,6 @@ export function AccessibilityPanel({
                 </span>
               </div>
 
-              <div className="mb-3 flex flex-wrap gap-2">
-                {WALLET_PRESETS.map((preset) => (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={() => onCustomWalletChange(preset.wallet)}
-                    className="min-h-[38px] rounded-lg border border-[var(--line)] bg-white px-3 py-1 text-[0.82rem] font-extrabold text-[var(--brand-dark)] transition hover:bg-[var(--brand-soft)]"
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </div>
-
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5">
                 {DENOMINATIONS.map((denom) => {
                   const count = customWallet[denom] || 0;
@@ -398,6 +297,7 @@ export function AccessibilityPanel({
                         isCent && count > 0 ? 'border-[#eab308] bg-[#fefce8]/50' : 'border-[var(--line)]'
                       }`}
                     >
+                      <EuroVisual value={denom} size="compact" />
                       <span className="text-[1rem] font-black tabular-nums text-[var(--brand-dark)]">
                         {formatEuro(denom)}
                       </span>
@@ -428,6 +328,24 @@ export function AccessibilityPanel({
                 })}
               </div>
 
+              <div className="mt-3.5 rounded-xl border border-[var(--line)] bg-white p-3">
+                <button
+                  type="button"
+                  aria-pressed={showWalletTotal}
+                  onClick={() => onToggleShowWalletTotal(!showWalletTotal)}
+                  className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-[0.88rem] font-extrabold transition ${
+                    showWalletTotal
+                      ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-dark)] shadow-[inset_0_0_0_1px_var(--brand)]'
+                      : 'border-[var(--line)] bg-[#f8f9fd] text-[var(--ink)] hover:bg-[#eef1f8]'
+                  }`}
+                >
+                  <span>Εμφάνιση συνόλου στο δεξί πορτοφόλι του μαθητή</span>
+                  <span className="shrink-0 text-[0.82rem] font-black">
+                    {showWalletTotal ? '✓ Ναι' : 'Όχι (μετράει μόνος)'}
+                  </span>
+                </button>
+              </div>
+
               <div className="mt-3.5 grid grid-cols-1 gap-3 md:grid-cols-2">
                 <label
                   htmlFor="walletOverpayMode"
@@ -449,7 +367,7 @@ export function AccessibilityPanel({
                   htmlFor="cashierFirstOfferMode"
                   className="grid gap-1 text-[0.86rem] font-extrabold text-[var(--ink)]"
                 >
-                  Ρέστα ταμία την 1η φορά (Βήμα 4)
+                  Ρέστα ταμία την 1η φορά (Βήμα 5)
                   <select
                     id="cashierFirstOfferMode"
                     value={cashierFirstOfferMode}
@@ -467,7 +385,7 @@ export function AccessibilityPanel({
 
               <div className="mt-3.5 rounded-xl border border-[var(--line)] bg-white p-3">
                 <p className="mb-2 text-[0.86rem] font-extrabold text-[var(--ink)]">
-                  🪙 Κέρματα λεπτών στα ρέστα του ταμία &amp; στα παραδείγματα (Βήμα 4)
+                  🪙 Κέρματα λεπτών στα ρέστα του ταμία &amp; στα παραδείγματα (Βήμα 5)
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   {CENT_DENOMINATIONS.map((cent) => {
@@ -484,8 +402,13 @@ export function AccessibilityPanel({
                             : 'border-[var(--line)] bg-[#f8f9fd] text-[var(--ink)] hover:bg-[#eef1f8]'
                         }`}
                       >
-                        <span>{formatEuro(cent)}</span>
-                        <span className="text-[0.8rem] font-black">
+                        <div className="flex items-center gap-2">
+                          <div className="w-[54px] shrink-0">
+                            <EuroVisual value={cent} size="compact" />
+                          </div>
+                          <span>{formatEuro(cent)}</span>
+                        </div>
+                        <span className="shrink-0 text-[0.8rem] font-black">
                           {checked ? '✓ Ναι' : 'Όχι'}
                         </span>
                       </button>
@@ -522,26 +445,8 @@ export function AccessibilityPanel({
                     <option value="wallet">
                       Όσο έχει το πορτοφόλι ({formatEuro(customWalletTotal)})
                     </option>
-                    <option value="custom">Συγκεκριμένο ποσό (€)</option>
                   </select>
                 </label>
-
-                {budgetMode === 'custom' && (
-                  <label
-                    htmlFor="budgetLimit"
-                    className="grid gap-1 text-[0.86rem] font-extrabold text-[var(--ink)]"
-                  >
-                    Μέγιστο ποσό αγορών (€)
-                    <DecimalEuroInput
-                      id="budgetLimit"
-                      value={budgetLimit}
-                      min={0.1}
-                      ariaLabel="Μέγιστο ποσό αγορών σε ευρώ"
-                      onCommit={onBudgetLimitChange}
-                      className="min-h-[44px] w-full max-w-[160px] rounded-[10px] border border-[#c8d0e0] bg-white px-3 py-1.5 text-center text-[1rem] font-extrabold tabular-nums text-[var(--ink)]"
-                    />
-                  </label>
-                )}
               </div>
 
               {budgetMode !== 'none' && (
@@ -732,7 +637,19 @@ export function AccessibilityPanel({
           </div>
 
           {/* Modal Footer */}
-          <div className="flex justify-end border-t border-[var(--line)] bg-[#f8faff] px-5 py-3.5 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--line)] bg-[#f8faff] px-5 py-3.5 sm:px-6">
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={onResetSettings}
+                className="min-h-[42px] rounded-xl border border-[#e7d6d2] bg-[#faf5f3] px-3.5 py-1.5 text-[0.86rem] font-black text-[#72544f] transition hover:bg-[#f2e8e4]"
+              >
+                ↺ Επαναφορά ρυθμίσεων
+              </button>
+              <span className="text-[0.8rem] font-semibold text-[var(--muted)]">
+                Οι ρυθμίσεις αποθηκεύονται αυτόματα.
+              </span>
+            </div>
             <button
               type="button"
               onClick={() => setCaregiverOpen(false)}

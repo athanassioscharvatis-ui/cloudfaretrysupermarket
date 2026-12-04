@@ -45,6 +45,7 @@ export function ProductIllustration({
             src={image}
             alt={size === 'card' ? name : ''}
             loading="lazy"
+            draggable={false}
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
             className="h-full w-full object-cover"

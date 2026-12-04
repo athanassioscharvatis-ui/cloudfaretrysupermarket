@@ -9,6 +9,7 @@ const STEPS = [
   { step: 2, label: 'Υπολογισμός' },
   { step: 3, label: 'Πληρωμή' },
   { step: 4, label: 'Ρέστα' },
+  { step: 5, label: 'Έλεγχος ταμία' },
 ] as const;
 
 const STAGE_TO_STEP: Record<Stage, number> = {
@@ -16,7 +17,8 @@ const STAGE_TO_STEP: Record<Stage, number> = {
   calculation: 2,
   payment: 3,
   change: 4,
-  success: 4,
+  cashier: 5,
+  success: 5,
 };
 
 export function StepBar({ stage }: StepBarProps) {
@@ -35,7 +37,7 @@ export function StepBar({ stage }: StepBarProps) {
 
       {/* Mobile horizontal progress track */}
       <div
-        className="pointer-events-none absolute left-[12.5%] right-[12.5%] top-[32px] h-1 overflow-hidden rounded-full bg-[#e6eaf5] md:hidden"
+        className="pointer-events-none absolute left-[10%] right-[10%] top-[32px] h-1 overflow-hidden rounded-full bg-[#e6eaf5] md:hidden"
         aria-hidden="true"
       >
         <div
@@ -56,7 +58,7 @@ export function StepBar({ stage }: StepBarProps) {
           />
         </div>
 
-        <div className="relative z-10 grid grid-cols-4 gap-1 md:flex md:flex-col md:gap-2">
+        <div className="relative z-10 grid grid-cols-5 gap-1 md:flex md:flex-col md:gap-2">
           {STEPS.map(({ step, label }) => {
             const isCompleted = isAllDone || step < currentStep;
             const isCurrent = !isAllDone && step === currentStep;
@@ -66,7 +68,7 @@ export function StepBar({ stage }: StepBarProps) {
               <div
                 key={step}
                 aria-current={isCurrent ? 'step' : undefined}
-                className={`flex flex-col items-center justify-center gap-1.5 rounded-xl px-1.5 py-1.5 text-center transition-colors md:flex-row md:justify-start md:gap-3 md:px-2.5 md:py-2.5 md:text-left ${
+                className={`flex flex-col items-center justify-center gap-1.5 rounded-xl px-1 py-1.5 text-center transition-colors md:flex-row md:justify-start md:gap-3 md:px-2.5 md:py-2.5 md:text-left ${
                   isCurrent
                     ? 'md:bg-[var(--brand-soft)]/80 md:ring-1 md:ring-[var(--brand)]/25'
                     : isCompleted
@@ -91,7 +93,7 @@ export function StepBar({ stage }: StepBarProps) {
                     Βήμα {step}
                   </span>
                   <span
-                    className={`block truncate text-[0.76rem] font-extrabold md:text-[0.95rem] ${
+                    className={`block truncate text-[0.7rem] font-extrabold md:text-[0.95rem] ${
                       isCompleted
                         ? 'text-[var(--success)]'
                         : isCurrent

@@ -7,6 +7,7 @@ import cent50Img from '../assets/images/euro_50_cent_coin_1796286042306.jpg';
 
 interface EuroVisualProps {
   value: Denomination;
+  size?: 'default' | 'compact';
 }
 
 const CENT_COIN_IMAGES: Record<CentDenomination, { src: string; scaleClass: string }> = {
@@ -24,14 +25,18 @@ const BANKNOTE_IMAGES: Record<5 | 10 | 20 | 50, string> = {
   50: `${BASE}assets/aistudio/50euro_4059eb7b.jpg`,
 };
 
-export function EuroVisual({ value }: EuroVisualProps) {
+export function EuroVisual({ value, size = 'default' }: EuroVisualProps) {
   const uid = useId().replace(/:/g, '');
+  const isCompact = size === 'compact';
+  const boxHeight = isCompact ? 'h-[66px]' : 'h-[112px]';
+  const coinSize = isCompact ? 'h-[60px] w-[60px]' : 'h-[106px] w-[106px]';
+  const noteMaxHeight = isCompact ? 'max-h-[60px]' : 'max-h-[106px]';
 
   if (value === 0.1 || value === 0.2 || value === 0.5) {
     const coin = CENT_COIN_IMAGES[value];
     return (
-      <div className="flex h-[112px] w-full items-center justify-center">
-        <div className="flex h-[106px] w-[106px] items-center justify-center overflow-hidden rounded-full bg-white">
+      <div className={`flex ${boxHeight} w-full items-center justify-center`}>
+        <div className={`flex ${coinSize} items-center justify-center overflow-hidden rounded-full bg-white`}>
           <img
             src={coin.src}
             alt={`Κέρμα ${getDenominationSpeechLabel(value)}`}
@@ -72,9 +77,9 @@ export function EuroVisual({ value }: EuroVisualProps) {
     });
 
     return (
-      <div className="flex h-[112px] w-full items-center justify-center">
+      <div className={`flex ${boxHeight} w-full items-center justify-center`}>
         <svg
-          className="h-[106px] w-[106px] rounded-full drop-shadow-[0_5px_9px_rgba(24,34,56,0.28)]"
+          className={`${coinSize} rounded-full drop-shadow-[0_5px_9px_rgba(24,34,56,0.28)]`}
           viewBox="0 0 120 120"
           role="img"
           aria-label={`Κέρμα ${value} ευρώ`}
@@ -148,11 +153,11 @@ export function EuroVisual({ value }: EuroVisualProps) {
   }
 
   return (
-    <div className="flex h-[112px] w-full items-center justify-center">
+    <div className={`flex ${boxHeight} w-full items-center justify-center`}>
       <img
         src={BANKNOTE_IMAGES[value]}
         alt={`Χαρτονόμισμα ${value} ευρώ`}
-        className="max-h-[106px] w-auto max-w-full rounded-[7px] border border-slate-900/15 object-contain shadow-[0_5px_12px_rgba(24,34,56,0.22)]"
+        className={`${noteMaxHeight} w-auto max-w-full rounded-[7px] border border-slate-900/15 object-contain shadow-[0_5px_12px_rgba(24,34,56,0.22)]`}
         draggable={false}
       />
     </div>

@@ -1,7 +1,8 @@
-import { forwardRef, useEffect, useState } from 'react';
+import { forwardRef, useEffect, useRef, useState } from 'react';
 import { formatEuro, formatRepeatedAddition, toCents } from '../data/products';
 import type { BasketAction, Product } from '../types/supermarket';
 import { ProductIllustration } from './ProductIllustration';
+import { SpeakButton } from './SpeakButton';
 
 interface ShopStageProps {
   visibleProducts: Product[];
@@ -12,7 +13,6 @@ interface ShopStageProps {
   activeBudget: number | null;
   shoppingListEnabled: boolean;
   shoppingList: Record<string, number>;
-  simpleView: boolean;
   onAddProduct: (name: string) => void;
   onChangeQuantity: (name: string, delta: number) => void;
   onRemoveProduct: (name: string) => void;
@@ -30,7 +30,6 @@ export const ShopStage = forwardRef<HTMLHeadingElement, ShopStageProps>(function
     activeBudget,
     shoppingListEnabled,
     shoppingList,
-    simpleView,
     onAddProduct,
     onChangeQuantity,
     onRemoveProduct,
@@ -40,10 +39,40 @@ export const ShopStage = forwardRef<HTMLHeadingElement, ShopStageProps>(function
   headingRef
 ) {
   const [proceedError, setProceedError] = useState('');
+  const [budgetModalOpen, setBudgetModalOpen] = useState(false);
+  const budgetDialogRef = useRef<HTMLDialogElement>(null);
+  const prevBasketCentsRef = useRef(toCents(basketTotal));
 
   useEffect(() => {
     setProceedError('');
   }, [basket, shoppingList, shoppingListEnabled, activeBudget]);
+
+  useEffect(() => {
+    const currentCents = toCents(basketTotal);
+    const prevCents = prevBasketCentsRef.current;
+    prevBasketCentsRef.current = currentCents;
+
+    if (
+      activeBudget !== null &&
+      currentCents > toCents(activeBudget) &&
+      currentCents > prevCents
+    ) {
+      setBudgetModalOpen(true);
+    }
+  }, [basketTotal, activeBudget]);
+
+  useEffect(() => {
+    const dialog = budgetDialogRef.current;
+    if (!dialog) return;
+
+    if (budgetModalOpen && !dialog.open) {
+      if (typeof dialog.showModal === 'function') {
+        dialog.showModal();
+      }
+    } else if (!budgetModalOpen && dialog.open) {
+      dialog.close();
+    }
+  }, [budgetModalOpen]);
 
   const chosenProducts = allProducts.filter((p) => (basket[p.name] || 0) > 0);
   const totalItems = Object.values(basket).reduce((sum, count) => sum + count, 0);
@@ -61,6 +90,7 @@ export const ShopStage = forwardRef<HTMLHeadingElement, ShopStageProps>(function
       setProceedError(
         `Ξεπέρασες τον προϋπολογισμό των ${formatEuro(activeBudget)}. Αφαίρεσε κάποιο προϊόν από το καλάθι για να συνεχίσεις.`
       );
+      setBudgetModalOpen(true);
       return;
     }
 
@@ -187,12 +217,8 @@ export const ShopStage = forwardRef<HTMLHeadingElement, ShopStageProps>(function
         </div>
       )}
 
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div
-          className={`grid gap-3.5 ${
-            simpleView ? 'grid-cols-1' : 'grid-cols-1 xl:grid-cols-2'
-          }`}
-        >
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_296px]">
+        <div className="grid grid-cols-1 gap-3.5 2xl:grid-cols-2">
           {visibleProducts.map((product) => {
             const qty = basket[product.name] || 0;
             const inBasket = qty > 0;
@@ -201,16 +227,12 @@ export const ShopStage = forwardRef<HTMLHeadingElement, ShopStageProps>(function
             return (
               <article
                 key={product.id}
-                className={`surface-shadow flex min-w-0 items-center gap-3.5 rounded-[18px] border p-3.5 shadow-[0_5px_18px_rgba(38,49,88,0.04)] transition ${
+                className={`surface-shadow flex min-w-0 items-center gap-3.5 rounded-[18px] border p-3.5 shadow-[0_5px_18px_rgba(38,49,88,0.04)] transition hover:-translate-y-0.5 hover:border-[#b9c4ff] hover:shadow-[0_12px_26px_rgba(37,67,77,0.09)] ${
                   inBasket
                     ? 'border-[var(--brand)] bg-[#fafbff] ring-1 ring-[var(--brand)]/20'
                     : isTargetItem
                       ? 'border-[#a9baf7] bg-white'
                       : 'border-[var(--line)] bg-[var(--surface)]'
-                } ${
-                  simpleView
-                    ? ''
-                    : 'hover:-translate-y-0.5 hover:border-[#b9c4ff] hover:shadow-[0_12px_26px_rgba(37,67,77,0.09)]'
                 }`}
               >
                 <ProductIllustration
@@ -248,7 +270,7 @@ export const ShopStage = forwardRef<HTMLHeadingElement, ShopStageProps>(function
           })}
         </div>
 
-        <aside className="surface-shadow receipt-zig rounded-t-[20px] rounded-b-[12px] border border-[var(--line)] border-t-[5px] border-t-[var(--brand)] bg-[var(--surface)] p-6 pb-8 shadow-[0_18px_50px_rgba(38,49,88,0.09)] lg:sticky lg:top-5">
+        <aside className="surface-shadow receipt-zig rounded-t-[20px] rounded-b-[12px] border border-[var(--line)] border-t-[5px] border-t-[var(--brand)] bg-[var(--surface)] p-6 pb-8 shadow-[0_18px_50px_rgba(38,49,88,0.09)] xl:sticky xl:top-5">
           <div className="mb-3 flex items-center justify-between gap-2 border-b border-dashed border-[#cbd5e1] pb-3">
             <h3 className="m-0 text-[1.15rem] font-black text-[var(--ink)]">
               🧺 Το καλάθι μου
@@ -372,15 +394,60 @@ export const ShopStage = forwardRef<HTMLHeadingElement, ShopStageProps>(function
           </button>
 
           {proceedError && (
-            <p
+            <div
               role="alert"
-              className="mt-3 rounded-lg border border-[var(--warn-border)] bg-[var(--warn-bg)] px-3 py-2 text-[0.86rem] font-extrabold text-[var(--warn-text)]"
+              className="mt-3 flex items-start justify-between gap-2 rounded-lg border border-[var(--warn-border)] bg-[var(--warn-bg)] px-3 py-2 text-[0.86rem] font-extrabold text-[var(--warn-text)]"
             >
-              {proceedError}
-            </p>
+              <span>{proceedError}</span>
+              <SpeakButton text={proceedError} />
+            </div>
           )}
         </aside>
       </div>
+
+      <dialog
+        ref={budgetDialogRef}
+        onCancel={(e) => {
+          e.preventDefault();
+          setBudgetModalOpen(false);
+        }}
+        onClick={(e) => {
+          if (e.target === budgetDialogRef.current) {
+            setBudgetModalOpen(false);
+          }
+        }}
+        aria-labelledby="budgetAlertTitle"
+        className="m-auto w-[min(460px,calc(100%-32px))] rounded-[20px] border-2 border-[var(--warn-border)] bg-[var(--surface)] p-6 text-[var(--ink)] shadow-[0_22px_56px_rgba(38,49,88,0.22)] backdrop:bg-slate-900/55"
+      >
+        <div className="mb-3 flex items-center gap-3">
+          <span
+            aria-hidden="true"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--warn-bg)] text-[1.45rem] ring-1 ring-[var(--warn-border)]"
+          >
+            ⚠️
+          </span>
+          <h3 id="budgetAlertTitle" className="m-0 text-[1.3rem] font-black text-[var(--warn-text)]">
+            Προσοχή!
+          </h3>
+        </div>
+        <p className="mb-6 text-[1.04rem] font-bold leading-relaxed text-[var(--ink)]">
+          Δεν έχεις αρκετά χρήματα για να αγοράσεις όλα τα προϊόντα που διάλεξες! Αφαίρεσε κάποιο
+          προϊόν από το καλάθι σου.
+        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <SpeakButton
+            text="Προσοχή! Δεν έχεις αρκετά χρήματα για να αγοράσεις όλα τα προϊόντα που διάλεξες! Αφαίρεσε κάποιο προϊόν από το καλάθι σου."
+            label="Άκουσε"
+          />
+          <button
+            type="button"
+            onClick={() => setBudgetModalOpen(false)}
+            className="min-h-[48px] rounded-xl bg-[var(--brand)] px-6 py-2.5 text-[0.98rem] font-black text-white shadow-[0_7px_15px_rgba(66,99,235,0.2)] transition hover:bg-[var(--brand-dark)]"
+          >
+            Εντάξει, κατάλαβα
+          </button>
+        </div>
+      </dialog>
     </section>
   );
 });

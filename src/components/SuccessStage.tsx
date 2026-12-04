@@ -8,7 +8,6 @@ interface SuccessStageProps {
   basket: Record<string, number>;
   total: number;
   paid: number;
-  simpleView?: boolean;
   onNewPurchase: () => void;
 }
 
@@ -23,7 +22,7 @@ const CONFETTI_PIECES = [
 
 export const SuccessStage = forwardRef<HTMLHeadingElement, SuccessStageProps>(
   function SuccessStage(
-    { allProducts, basket, total, paid, simpleView = false, onNewPurchase },
+    { allProducts, basket, total, paid, onNewPurchase },
     headingRef
   ) {
     const purchasedProducts = allProducts.filter((p) => (basket[p.name] || 0) > 0);
@@ -32,25 +31,23 @@ export const SuccessStage = forwardRef<HTMLHeadingElement, SuccessStageProps>(
     return (
       <section id="successStage" className="stage stage-focus-enter">
         <div className="surface-shadow focus-panel relative mx-auto my-6 max-w-[660px] overflow-hidden rounded-[20px] border border-[var(--line)] bg-[var(--surface)] px-6 py-10 text-center shadow-[0_18px_50px_rgba(38,49,88,0.09)] sm:px-9">
-          {!simpleView && (
-            <div
-              className="pointer-events-none absolute inset-x-0 top-0 h-28 overflow-hidden"
-              aria-hidden="true"
-            >
-              {CONFETTI_PIECES.map((piece, idx) => (
-                <span
-                  key={idx}
-                  className="confetti-piece absolute h-2.5 w-2.5 rounded-[3px]"
-                  style={{
-                    left: piece.left,
-                    top: piece.top,
-                    backgroundColor: piece.color,
-                    animationDelay: piece.delay,
-                  }}
-                />
-              ))}
-            </div>
-          )}
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 h-28 overflow-hidden"
+            aria-hidden="true"
+          >
+            {CONFETTI_PIECES.map((piece, idx) => (
+              <span
+                key={idx}
+                className="confetti-piece absolute h-2.5 w-2.5 rounded-[3px]"
+                style={{
+                  left: piece.left,
+                  top: piece.top,
+                  backgroundColor: piece.color,
+                  animationDelay: piece.delay,
+                }}
+              />
+            ))}
+          </div>
 
           <div
             className="relative z-10 mx-auto mb-4 grid h-[74px] w-[74px] place-items-center rounded-full bg-[var(--success)] text-[2.3rem] font-black text-white shadow-[0_10px_24px_rgba(21,128,61,0.2)]"

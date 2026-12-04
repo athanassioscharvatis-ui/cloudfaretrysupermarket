@@ -1,12 +1,21 @@
-import { forwardRef, useEffect, useState } from 'react';
+import { forwardRef, useEffect, useState, type DragEvent } from 'react';
 import {
+  formatEuro,
   formatRepeatedAddition,
   HINTS,
   parseEuroInput,
   toCents,
 } from '../data/products';
 import type { FeedbackState, Operation, Product } from '../types/supermarket';
+import { MathVisualAid } from './MathVisualAid';
 import { ProductIllustration } from './ProductIllustration';
+import { SpeakButton } from './SpeakButton';
+import {
+  type ArithmeticLayoutMode,
+  VerticalEuroHeader,
+  VerticalEuroRow,
+  VerticalEuroSlotRow,
+} from './VerticalEuroRow';
 
 interface CalculationStageProps {
   allProducts: Product[];
@@ -27,18 +36,23 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
     );
 
     const [selectedOperation, setSelectedOperation] = useState<Operation>(null);
-    const [termValues, setTermValues] = useState<string[]>(() =>
-      expandedItems.map(() => '')
+    const [placedSlots, setPlacedSlots] = useState<Array<number | null>>(() =>
+      expandedItems.map(() => null)
     );
+    const [draggedSourceIdx, setDraggedSourceIdx] = useState<number | null>(null);
+    const [dragOverSlotIdx, setDragOverSlotIdx] = useState<number | null>(null);
     const [answerValue, setAnswerValue] = useState('');
     const [feedback, setFeedback] = useState<FeedbackState | null>(null);
     const [hintVisible, setHintVisible] = useState(false);
     const [hintIndex, setHintIndex] = useState(0);
     const [hintShownText, setHintShownText] = useState('');
+    const [layoutMode, setLayoutMode] = useState<ArithmeticLayoutMode>('horizontal');
     const [solved, setSolved] = useState(false);
 
     useEffect(() => {
-      setTermValues(expandedItems.map(() => ''));
+      setPlacedSlots(expandedItems.map(() => null));
+      setDraggedSourceIdx(null);
+      setDragOverSlotIdx(null);
       setAnswerValue('');
       setSolved(false);
     }, [expandedItems.length, total]);
@@ -55,10 +69,12 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
 
       if (op === 'add') {
         resetHints();
-        setTermValues(expandedItems.map(() => ''));
+        setPlacedSlots(expandedItems.map(() => null));
+        setDraggedSourceIdx(null);
+        setDragOverSlotIdx(null);
         setAnswerValue('');
         setFeedback({
-          message: 'Σωστά. Τώρα πρόσθεσε τις τιμές και γράψε το συνολικό κόστος.',
+          message: 'Σωστά. Σύρε ή πάτησε κάθε προϊόν στα κουτάκια και γράψε το συνολικό κόστος.',
           good: true,
         });
       } else {
@@ -67,6 +83,68 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
           message: 'Δοκίμασε ξανά. Για να βρεις το συνολικό κόστος, πρόσθεσε τις τιμές.',
           good: false,
         });
+      }
+    };
+
+    const placeItemInFirstEmptySlot = (sourceIdx: number) => {
+      setPlacedSlots((prev) => {
+        if (prev.includes(sourceIdx)) return prev;
+        const emptyIdx = prev.findIndex((slot) => slot === null);
+        if (emptyIdx === -1) return prev;
+        const next = [...prev];
+        next[emptyIdx] = sourceIdx;
+        return next;
+      });
+      setSolved(false);
+      setFeedback((prev) => (prev && !prev.good ? null : prev));
+    };
+
+    const placeItemInSlot = (sourceIdx: number, targetSlotIdx: number) => {
+      setPlacedSlots((prev) => {
+        const next = prev.map((val) => (val === sourceIdx ? null : val));
+        next[targetSlotIdx] = sourceIdx;
+        return next;
+      });
+      setSolved(false);
+      setFeedback((prev) => (prev && !prev.good ? null : prev));
+    };
+
+    const removeFromSlot = (slotIdx: number) => {
+      setPlacedSlots((prev) => {
+        if (prev[slotIdx] === null) return prev;
+        const next = [...prev];
+        next[slotIdx] = null;
+        return next;
+      });
+      setSolved(false);
+    };
+
+    const handleClearSlots = () => {
+      setPlacedSlots(expandedItems.map(() => null));
+      setSolved(false);
+    };
+
+    const handleSlotDragOver = (e: DragEvent<HTMLButtonElement>, slotIdx: number) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      if (dragOverSlotIdx !== slotIdx) {
+        setDragOverSlotIdx(slotIdx);
+      }
+    };
+
+    const handleSlotDrop = (e: DragEvent<HTMLButtonElement>, slotIdx: number) => {
+      e.preventDefault();
+      const raw = e.dataTransfer.getData('text/plain');
+      const parsed = raw !== '' ? Number(raw) : draggedSourceIdx;
+      setDragOverSlotIdx(null);
+      setDraggedSourceIdx(null);
+      if (
+        typeof parsed === 'number' &&
+        Number.isInteger(parsed) &&
+        parsed >= 0 &&
+        parsed < expandedItems.length
+      ) {
+        placeItemInSlot(parsed, slotIdx);
       }
     };
 
@@ -95,26 +173,20 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
         return;
       }
 
-      const parsedTerms = termValues.map(parseEuroInput);
-      const parsedAnswer = parseEuroInput(answerValue);
-
-      if (parsedTerms.some((v) => v === null) || parsedAnswer === null) {
+      if (placedSlots.some((slot) => slot === null)) {
+        setHintVisible(true);
         setFeedback({
-          message: 'Συμπλήρωσε όλες τις τιμές και το συνολικό κόστος σε ευρώ (π.χ. 3 ή 1,50).',
+          message: 'Βάλε πρώτα όλα τα προϊόντα στα κουτάκια (σύρε ή πάτησε πάνω σε κάθε προϊόν).',
           good: false,
         });
         return;
       }
 
-      const enteredCents = parsedTerms.map((v) => toCents(v as number));
-      const expectedCents = expandedItems.map((item) => toCents(item.price));
-      const sortedEntered = [...enteredCents].sort((a, b) => a - b);
-      const sortedExpected = [...expectedCents].sort((a, b) => a - b);
+      const parsedAnswer = parseEuroInput(answerValue);
 
-      if (sortedEntered.some((priceCents, index) => priceCents !== sortedExpected[index])) {
-        setHintVisible(true);
+      if (parsedAnswer === null) {
         setFeedback({
-          message: 'Έλεγξε τις τιμές που έγραψες. Βρες κάθε τιμή δίπλα στο προϊόν στο καλάθι.',
+          message: 'Γράψε το συνολικό κόστος σε ευρώ (π.χ. 3 ή 1,50).',
           good: false,
         });
         return;
@@ -124,7 +196,7 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
         setHintVisible(true);
         setFeedback({
           message:
-            'Οι τιμές είναι σωστές, αλλά το συνολικό κόστος δεν είναι ακόμη σωστό. Πρόσθεσε τα ποσά και ξαναδοκίμασε.',
+            'Έβαλες σωστά τα προϊόντα, αλλά το συνολικό κόστος δεν είναι ακόμη σωστό. Πρόσθεσε τα ποσά και ξαναδοκίμασε.',
           good: false,
         });
         return;
@@ -137,6 +209,9 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
       });
       setSolved(true);
     };
+
+    const placedSet = new Set(placedSlots.filter((idx): idx is number => idx !== null));
+    const anyPlaced = placedSet.size > 0;
 
     return (
       <section id="calculationStage" className="stage stage-focus-enter">
@@ -213,6 +288,11 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
             </p>
           </details>
 
+          <MathVisualAid
+            mode="add"
+            items={expandedItems.map((p) => ({ name: p.name, price: p.price }))}
+          />
+
           <h3 className="mb-3 text-[1.15rem] font-black">Ποια πράξη χρειάζεται;</h3>
           <div className="mb-5 flex gap-3">
             <button
@@ -243,60 +323,285 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
 
           {selectedOperation === 'add' && (
             <div className="mb-4">
-              <label
-                htmlFor="totalAnswer"
-                className="mb-2.5 block font-extrabold text-[var(--ink)]"
-              >
-                Γράψε το συνολικό κόστος σε ευρώ:
-              </label>
-              <div
-                className="flex flex-wrap items-center gap-2.5"
-                aria-label="Πράξη για το συνολικό κόστος"
-              >
-                {expandedItems.map((product, index) => (
-                  <div key={`${product.id}-${index}`} className="flex items-center gap-2.5">
-                    {index > 0 && (
-                      <span className="text-[1.6rem] font-black text-[var(--ink)]" aria-hidden="true">
-                        +
-                      </span>
-                    )}
+              <div className="mb-4 rounded-2xl border border-[#c9d3f8] bg-[#f4f7ff] p-3.5 sm:p-4">
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <p className="m-0 text-[0.94rem] font-extrabold text-[var(--ink)]">
+                    1. Σύρε ή πάτησε κάθε προϊόν για να το βάλεις στα κουτάκια:
+                  </p>
+                  {anyPlaced && (
+                    <button
+                      type="button"
+                      onClick={handleClearSlots}
+                      className="min-h-[34px] rounded-lg border border-[var(--line)] bg-white px-2.5 py-1 text-[0.8rem] font-black text-[var(--muted)] transition hover:bg-[#eef1f8]"
+                    >
+                      ↺ Άδειασε κουτάκια
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap gap-2.5" aria-label="Προϊόντα για τοποθέτηση στην πράξη">
+                  {expandedItems.map((product, sourceIdx) => {
+                    const isPlaced = placedSet.has(sourceIdx);
+                    return (
+                      <button
+                        key={`${product.id}-tray-${sourceIdx}`}
+                        type="button"
+                        disabled={isPlaced}
+                        draggable={!isPlaced}
+                        onDragStart={(e) => {
+                          e.dataTransfer.effectAllowed = 'move';
+                          e.dataTransfer.setData('text/plain', String(sourceIdx));
+                          setDraggedSourceIdx(sourceIdx);
+                        }}
+                        onDragEnd={() => {
+                          setDraggedSourceIdx(null);
+                          setDragOverSlotIdx(null);
+                        }}
+                        onClick={() => placeItemInFirstEmptySlot(sourceIdx)}
+                        aria-label={
+                          isPlaced
+                            ? `${product.name} (${formatEuro(product.price)}) — τοποθετήθηκε`
+                            : `Τοποθέτησε ${product.name} (${formatEuro(product.price)}) στην πράξη`
+                        }
+                        className={`flex min-h-[52px] items-center gap-2 rounded-xl border-2 px-3 py-2 text-left transition ${
+                          isPlaced
+                            ? 'cursor-default border-dashed border-[#cbd5e1] bg-white/55 opacity-50'
+                            : 'cursor-grab border-[var(--brand)] bg-white shadow-[0_3px_10px_rgba(30,64,175,0.1)] hover:-translate-y-0.5 hover:bg-[var(--brand-soft)] active:cursor-grabbing'
+                        }`}
+                      >
+                        <ProductIllustration
+                          id={product.id}
+                          name={product.name}
+                          image={product.image}
+                          size="thumb"
+                          tint={product.tint}
+                          borderTint={product.borderTint}
+                        />
+                        <div className="flex flex-col leading-tight">
+                          <span className="text-[0.88rem] font-black text-[var(--ink)]">
+                            {product.name}
+                          </span>
+                          <span className="text-[0.95rem] font-black tabular-nums text-[var(--brand-dark)]">
+                            {isPlaced ? '✓ Μπήκε' : formatEuro(product.price)}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
+                <label
+                  htmlFor="totalAnswer"
+                  className="block font-extrabold text-[var(--ink)]"
+                >
+                  2. Πρόσθεσε τις τιμές και γράψε το συνολικό κόστος:
+                </label>
+
+                <div
+                  role="group"
+                  aria-label="Διάταξη πράξης"
+                  className="inline-flex rounded-xl border border-[var(--line)] bg-[#f3f5fc] p-1"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={layoutMode === 'horizontal'}
+                    onClick={() => setLayoutMode('horizontal')}
+                    className={`min-h-[38px] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
+                      layoutMode === 'horizontal'
+                        ? 'bg-white text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.08)]'
+                        : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                    }`}
+                  >
+                    ↔ Οριζόντια
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={layoutMode === 'vertical'}
+                    onClick={() => setLayoutMode('vertical')}
+                    className={`min-h-[38px] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
+                      layoutMode === 'vertical'
+                        ? 'bg-white text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.08)]'
+                        : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                    }`}
+                  >
+                    ↕ Κάθετη πράξη
+                  </button>
+                </div>
+              </div>
+
+              {layoutMode === 'horizontal' ? (
+                <div
+                  className="flex flex-wrap items-center gap-2.5"
+                  aria-label="Πράξη για το συνολικό κόστος"
+                >
+                  {placedSlots.map((sourceIdx, slotIdx) => {
+                    const placedProduct =
+                      sourceIdx !== null ? expandedItems[sourceIdx] : undefined;
+                    const isDragOver = dragOverSlotIdx === slotIdx;
+
+                    return (
+                      <div key={`slot-${slotIdx}`} className="flex items-center gap-2.5">
+                        {slotIdx > 0 && (
+                          <span
+                            className="text-[1.6rem] font-black text-[var(--ink)]"
+                            aria-hidden="true"
+                          >
+                            +
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => removeFromSlot(slotIdx)}
+                          onDragOver={(e) => handleSlotDragOver(e, slotIdx)}
+                          onDragLeave={() =>
+                            setDragOverSlotIdx((prev) => (prev === slotIdx ? null : prev))
+                          }
+                          onDrop={(e) => handleSlotDrop(e, slotIdx)}
+                          aria-label={
+                            placedProduct
+                              ? `Θέση ${slotIdx + 1}: ${placedProduct.name} ${formatEuro(placedProduct.price)}. Πάτησε για αφαίρεση.`
+                              : `Άδεια θέση ${slotIdx + 1}. Σύρε εδώ ένα προϊόν.`
+                          }
+                          title={placedProduct ? 'Πάτησε για αφαίρεση' : 'Σύρε εδώ ένα προϊόν'}
+                          className={`flex min-h-[68px] min-w-[116px] items-center justify-center gap-2 rounded-xl border-2 px-3 py-2 transition ${
+                            placedProduct
+                              ? 'border-[var(--brand)] bg-white text-[var(--brand-dark)] hover:bg-[#eef2ff]'
+                              : isDragOver
+                                ? 'border-dashed border-[var(--brand)] bg-[var(--brand-soft)] ring-4 ring-[var(--brand)]/20'
+                                : 'border-dashed border-[#94a3b8] bg-white/80 text-[#64748b]'
+                          }`}
+                        >
+                          {placedProduct ? (
+                            <>
+                              <ProductIllustration
+                                id={placedProduct.id}
+                                name={placedProduct.name}
+                                image={placedProduct.image}
+                                size="thumb"
+                                tint={placedProduct.tint}
+                                borderTint={placedProduct.borderTint}
+                              />
+                              <span className="text-[1.25rem] font-black tabular-nums text-[var(--brand-dark)]">
+                                {formatEuro(placedProduct.price)}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="text-[0.95rem] font-extrabold">
+                              {isDragOver ? 'Άφησέ το!' : '? Σύρε εδώ'}
+                            </span>
+                          )}
+                        </button>
+                      </div>
+                    );
+                  })}
+                  <span className="text-[1.6rem] font-black text-[var(--ink)]" aria-hidden="true">
+                    =
+                  </span>
+                  <div className="flex items-center gap-2">
                     <input
+                      id="totalAnswer"
                       type="text"
                       inputMode="decimal"
                       placeholder="?"
-                      aria-label={`Τιμή για ${product.name}, τεμάχιο ${index + 1}`}
-                      value={termValues[index] ?? ''}
+                      aria-label="Συνολικό κόστος σε ευρώ"
+                      value={answerValue}
                       onChange={(e) => {
                         const raw = e.target.value;
                         if (!/^[0-9.,]*$/.test(raw)) return;
-                        const next = [...termValues];
-                        next[index] = raw;
-                        setTermValues(next);
+                        setAnswerValue(raw);
                         setSolved(false);
                       }}
-                      className="min-h-[64px] w-[104px] rounded-xl border-2 border-[var(--brand)] bg-white px-3 py-2 text-center text-[1.4rem] font-black tabular-nums text-[var(--brand-dark)]"
+                      className="min-h-[68px] w-[114px] rounded-xl border-2 border-[var(--brand)] bg-white px-3 py-2 text-center text-[1.4rem] font-black tabular-nums text-[var(--brand-dark)]"
                     />
+                    <span className="text-[1.4rem] font-black text-[var(--ink)]">€</span>
                   </div>
-                ))}
-                <span className="text-[1.6rem] font-black text-[var(--ink)]" aria-hidden="true">
-                  =
-                </span>
-                <input
-                  id="totalAnswer"
-                  type="text"
-                  inputMode="decimal"
-                  placeholder="?"
-                  aria-label="Συνολικό κόστος σε ευρώ"
-                  value={answerValue}
-                  onChange={(e) => {
-                    const raw = e.target.value;
-                    if (!/^[0-9.,]*$/.test(raw)) return;
-                    setAnswerValue(raw);
-                    setSolved(false);
-                  }}
-                  className="min-h-[64px] w-[114px] rounded-xl border-2 border-[var(--brand)] bg-white px-3 py-2 text-center text-[1.4rem] font-black tabular-nums text-[var(--brand-dark)]"
-                />
-              </div>
+                </div>
+              ) : (
+                <div
+                  className="rounded-2xl border border-[#c9d3f8] bg-[#f8faff] p-4 sm:p-5"
+                  aria-label="Κάθετη πρόσθεση για το συνολικό κόστος"
+                >
+                  <VerticalEuroHeader />
+
+                  <div className="divide-y divide-dashed divide-[#e2e8f0]">
+                    {placedSlots.map((sourceIdx, slotIdx) => {
+                      const placedProduct =
+                        sourceIdx !== null ? expandedItems[sourceIdx] : undefined;
+                      const priceCents = placedProduct ? toCents(placedProduct.price) : 0;
+                      const eurosText = placedProduct
+                        ? String(Math.floor(priceCents / 100))
+                        : '';
+                      const centsText = placedProduct
+                        ? String(priceCents % 100).padStart(2, '0')
+                        : '';
+
+                      return (
+                        <VerticalEuroSlotRow
+                          key={`vslot-${slotIdx}`}
+                          operator={slotIdx > 0 ? '+' : undefined}
+                          label={
+                            placedProduct ? (
+                              <>
+                                <ProductIllustration
+                                  id={placedProduct.id}
+                                  name={placedProduct.name}
+                                  image={placedProduct.image}
+                                  size="thumb"
+                                  tint={placedProduct.tint}
+                                  borderTint={placedProduct.borderTint}
+                                />
+                                <span className="truncate">{placedProduct.name}</span>
+                              </>
+                            ) : (
+                              <span className="text-[var(--muted)]">
+                                Θέση {slotIdx + 1} (σύρε προϊόν)
+                              </span>
+                            )
+                          }
+                          eurosText={eurosText}
+                          centsText={centsText}
+                          isFilled={Boolean(placedProduct)}
+                          isDragOver={dragOverSlotIdx === slotIdx}
+                          emptyAriaLabel={`Άδεια θέση ${slotIdx + 1}. Σύρε εδώ ένα προϊόν.`}
+                          filledAriaLabel={
+                            placedProduct
+                              ? `Θέση ${slotIdx + 1}: ${placedProduct.name} ${formatEuro(placedProduct.price)}. Πάτησε για αφαίρεση.`
+                              : ''
+                          }
+                          onClickSlot={() => removeFromSlot(slotIdx)}
+                          onDragOverSlot={(e) => handleSlotDragOver(e, slotIdx)}
+                          onDragLeaveSlot={() =>
+                            setDragOverSlotIdx((prev) => (prev === slotIdx ? null : prev))
+                          }
+                          onDropSlot={(e) => handleSlotDrop(e, slotIdx)}
+                        />
+                      );
+                    })}
+                  </div>
+
+                  <div className="my-1.5 border-t-[3px] border-[var(--ink)]" aria-hidden="true" />
+
+                  <VerticalEuroRow
+                    eurosId="totalAnswer"
+                    operator="="
+                    isResult
+                    label={<span className="text-[1rem] font-black text-[var(--success)]">Συνολικό κόστος</span>}
+                    value={answerValue}
+                    onChange={(nextVal) => {
+                      setAnswerValue(nextVal);
+                      setSolved(false);
+                    }}
+                    eurosAriaLabel="Συνολικό κόστος — Ευρώ"
+                    centsAriaLabel="Συνολικό κόστος — Λεπτά"
+                  />
+
+                  <p className="mt-2.5 mb-0 text-[0.8rem] font-semibold text-[var(--muted)]">
+                    Ξεκίνα προσθέτοντας πρώτα τα λεπτά (δεξιά) και μετά τα ευρώ (αριστερά). Αν δεν έχει λεπτά, άφησε το δεξί κουτάκι κενό ή γράψε 00.
+                  </p>
+                </div>
+              )}
             </div>
           )}
 
@@ -320,14 +625,15 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
             )}
           </div>
 
-          <p
+          <div
             aria-live="polite"
-            className={`mt-3.5 min-h-[1.5em] font-extrabold ${
+            className={`mt-3.5 flex min-h-[1.5em] items-center justify-between gap-2 font-extrabold ${
               feedback ? (feedback.good ? 'text-[var(--success)]' : 'text-[#c2410c]') : ''
             }`}
           >
-            {feedback?.message ?? ''}
-          </p>
+            <span>{feedback?.message ?? ''}</span>
+            {feedback?.message && <SpeakButton text={feedback.message} />}
+          </div>
 
           {hintVisible && (
             <div className="mt-2">
@@ -340,12 +646,13 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
                 Χρειάζομαι βοήθεια
               </button>
               {hintShownText && (
-                <p
+                <div
                   aria-live="polite"
-                  className="mt-2.5 rounded-lg border border-[var(--warn-border)] bg-[var(--warn-bg)] px-3.5 py-2.5 font-extrabold text-[var(--warn-text)]"
+                  className="mt-2.5 flex items-start justify-between gap-2 rounded-lg border border-[var(--warn-border)] bg-[var(--warn-bg)] px-3.5 py-2.5 font-extrabold text-[var(--warn-text)]"
                 >
-                  {hintShownText}
-                </p>
+                  <span>{hintShownText}</span>
+                  <SpeakButton text={hintShownText} />
+                </div>
               )}
             </div>
           )}
