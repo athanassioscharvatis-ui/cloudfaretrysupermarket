@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useState, type DragEvent } from 'react';
+import { forwardRef, useEffect, useRef, useState, type DragEvent } from 'react';
 import {
   DEFAULT_CASHIER_ALLOWED_CENTS,
   formatEuro,
@@ -61,8 +61,19 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
     const [hintShownText, setHintShownText] = useState('');
     const [layoutMode, setLayoutMode] = useState<ArithmeticLayoutMode>('horizontal');
     const [equationSolved, setEquationSolved] = useState(false);
+    const autoAdvanceTimerRef = useRef<number | null>(null);
+
+    const clearAutoAdvance = () => {
+      if (autoAdvanceTimerRef.current !== null) {
+        window.clearTimeout(autoAdvanceTimerRef.current);
+        autoAdvanceTimerRef.current = null;
+      }
+    };
+
+    useEffect(() => clearAutoAdvance, []);
 
     useEffect(() => {
+      clearAutoAdvance();
       setChangeOperation(null);
       setPlacedSlots([null, null]);
       setDraggedTerm(null);
@@ -231,15 +242,24 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
         return;
       }
 
+      clearAutoAdvance();
       resetHints();
       setEquationSolved(true);
       setChangeFeedback({
         message:
           changeCents === 0
-            ? 'Σωστά! Τα ρέστα είναι 0 €. Πάτησε «Συνέχεια στον έλεγχο ταμία» ή «Ολοκλήρωση αγοράς».'
-            : 'Σωστά! Πάτησε «Συνέχεια στον έλεγχο ταμία» για να ελέγξεις τα ρέστα που θα σου δώσει.',
+            ? 'Σωστά! Τα ρέστα είναι 0 €. Ολοκληρώνουμε την αγορά...'
+            : 'Σωστά! Προχωράμε στον έλεγχο ταμία...',
         good: true,
       });
+      autoAdvanceTimerRef.current = window.setTimeout(() => {
+        autoAdvanceTimerRef.current = null;
+        if (changeCents === 0) {
+          onCompleteSuccess();
+        } else {
+          onContinueToCashier();
+        }
+      }, 1100);
     };
 
     const termCards: Array<{ id: ChangeTermId; icon: string; label: string; amount: number }> = [
@@ -272,7 +292,10 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
           </div>
           <button
             type="button"
-            onClick={onBackToPayment}
+            onClick={() => {
+              clearAutoAdvance();
+              onBackToPayment();
+            }}
             aria-label="Επιστροφή στην πληρωμή χωρίς να χαθεί η επιλογή χρημάτων"
             className="min-h-[46px] w-full shrink-0 whitespace-nowrap rounded-xl border border-[var(--line)] bg-[#f8faff] px-4 py-2 text-[0.94rem] font-black text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.05)] transition hover:border-[var(--brand)]/40 hover:bg-[var(--brand-soft)] sm:w-auto"
           >
@@ -635,7 +658,10 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
             {equationSolved && (
               <button
                 type="button"
-                onClick={onContinueToCashier}
+                onClick={() => {
+                  clearAutoAdvance();
+                  onContinueToCashier();
+                }}
                 className="min-h-[48px] rounded-xl bg-[var(--success)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(21,128,61,0.2)] transition hover:bg-[#166534]"
               >
                 Συνέχεια στον έλεγχο ταμία →
@@ -645,7 +671,10 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
             {equationSolved && changeCents === 0 && (
               <button
                 type="button"
-                onClick={onCompleteSuccess}
+                onClick={() => {
+                  clearAutoAdvance();
+                  onCompleteSuccess();
+                }}
                 className="min-h-[48px] rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-5 py-2.5 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0]"
               >
                 Ολοκλήρωση αγοράς

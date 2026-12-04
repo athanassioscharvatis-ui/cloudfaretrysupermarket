@@ -42,7 +42,8 @@ const STAGE_INSTRUCTIONS: Record<Stage, { title: string; subtitle: string }> = {
   },
   payment: {
     title: '3. Πλήρωσε στο ταμείο',
-    subtitle: 'Διάλεξε χρήματα από το πορτοφόλι σου ώστε να φτάνουν για το κόστος της αγοράς.',
+    subtitle:
+      'Έλεγξε πρώτα αν σου φτάνουν τα χρήματα του πορτοφολιού σου και μετά διάλεξε ποια θα δώσεις στο ταμείο.',
   },
   change: {
     title: '4. Υπολόγισε τα ρέστα',
@@ -248,6 +249,11 @@ export default function App() {
     [products, basket]
   );
 
+  const totalBasketItems = useMemo(
+    () => Object.values(basket).reduce((sum, qty) => sum + qty, 0),
+    [basket]
+  );
+
   const handleToggleCashierAllowedCent = (denom: CentDenomination) => {
     setCashierAllowedCents((prev) => ({ ...prev, [denom]: !prev[denom] }));
   };
@@ -274,12 +280,9 @@ export default function App() {
     });
 
     if (isCurrentlyEnabled && targetProduct) {
-      setBasket((prev) => {
-        if (!(targetProduct.name in prev)) return prev;
-        const copy = { ...prev };
-        delete copy[targetProduct.name];
-        return copy;
-      });
+      const nextBasket = { ...basket };
+      delete nextBasket[targetProduct.name];
+      setBasket(nextBasket);
       setBasketHistory((prev) => prev.filter((action) => action.name !== targetProduct.name));
       setShoppingList((prev) => {
         if (!(id in prev)) return prev;
@@ -287,13 +290,34 @@ export default function App() {
         delete copy[id];
         return copy;
       });
+      const remainingCount = Object.values(nextBasket).reduce((sum, q) => sum + q, 0);
+      if (remainingCount === 0 && stage !== 'shop') {
+        navigateToStage('shop');
+      }
     }
 
     setCaregiverNotice('');
   };
 
   const handleProductPriceChange = (id: string, price: number) => {
-    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, price } : p)));
+    const updatedProducts = products.map((p) => (p.id === id ? { ...p, price } : p));
+    setProducts(updatedProducts);
+
+    if (stage === 'change' || stage === 'cashier') {
+      const nextTotalCents = updatedProducts.reduce(
+        (sum, p) => sum + (basket[p.name] || 0) * toCents(p.price),
+        0
+      );
+      if (nextTotalCents > toCents(paidAmount)) {
+        if (totalBasketItems <= 1) {
+          setPaymentKey((k) => k + 1);
+          navigateToStage('payment');
+        } else {
+          setCalculationKey((k) => k + 1);
+          navigateToStage('calculation');
+        }
+      }
+    }
   };
 
   const handleAddProduct = (name: string) => {
@@ -360,6 +384,11 @@ export default function App() {
       if (extraParts.length > 0) {
         subtitle = `${subtitle} ${extraParts.join(' ')}`;
       }
+    } else if (stage === 'calculation') {
+      const totalItemsCount = Object.values(basket).reduce((sum, qty) => sum + qty, 0);
+      if (totalItemsCount <= 1) {
+        subtitle = 'Επέλεξες μόνο ένα προϊόν, οπότε δεν χρειάζεται πράξη.';
+      }
     }
 
     const text = `${title}. ${subtitle}`;
@@ -423,67 +452,37 @@ export default function App() {
           }`}
         >
           <aside className="flex flex-col gap-3.5 md:sticky md:top-5">
-            {!isFocusMode ? (
-              <AccessibilityPanel
-                speechSupported={speechSupported}
-                speaking={speaking}
-                onToggleSpeak={handleToggleSpeak}
-                walletOverpayMode={walletOverpayMode}
-                onWalletOverpayModeChange={setWalletOverpayMode}
-                cashierFirstOfferMode={cashierFirstOfferMode}
-                onCashierFirstOfferModeChange={setCashierFirstOfferMode}
-                cashierAllowedCents={cashierAllowedCents}
-                onToggleCashierAllowedCent={handleToggleCashierAllowedCent}
-                customWallet={customWallet}
-                onCustomWalletChange={setCustomWallet}
-                budgetMode={budgetMode}
-                onBudgetModeChange={setBudgetMode}
-                activeBudget={activeBudget}
-                shoppingListEnabled={shoppingListEnabled}
-                onToggleShoppingList={setShoppingListEnabled}
-                shoppingList={shoppingList}
-                onShoppingListChange={setShoppingList}
-                visibleProducts={visibleProducts}
-                products={products}
-                enabledProductIds={enabledProductIds}
-                onToggleProductEnabled={handleToggleProductEnabled}
-                onProductPriceChange={handleProductPriceChange}
-                caregiverNotice={caregiverNotice}
-                showWalletTotal={showWalletTotal}
-                onToggleShowWalletTotal={setShowWalletTotal}
-                onResetSettings={handleResetSettings}
-              />
-            ) : (
-              <div className="surface-shadow rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-3 shadow-[0_10px_28px_rgba(29,41,64,0.06)]">
-                <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
-                  <span className="text-[0.98rem] font-black text-[var(--ink)]">
-                    🛒 Το σουπερμάρκετ
-                  </span>
-                </div>
-                <div className="flex flex-col gap-2">
-                  {speechSupported && (
-                    <button
-                      type="button"
-                      onClick={handleToggleSpeak}
-                      className={`min-h-[42px] w-full whitespace-nowrap rounded-xl border px-3 py-1.5 text-[0.86rem] font-black transition ${
-                        speaking
-                          ? 'border-[var(--brand)] bg-[var(--brand)] text-white'
-                          : 'border-[var(--line)] bg-[#f4f6fc] text-[var(--ink)] hover:bg-[#e8ecf7]'
-                      }`}
-                    >
-                      {speaking ? '■ Σταμάτησε' : '🔊 Άκουσε τις οδηγίες'}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setRestartOpen(true)}
-                    className="min-h-[42px] w-full whitespace-nowrap rounded-xl border border-[var(--line)] bg-[#f4f6fc] px-3 py-1.5 text-[0.86rem] font-black text-[var(--ink)] transition hover:bg-[#e8ecf7]"
-                  >
-                    ↻ Νέα αγορά
-                  </button>
-                </div>
-              </div>
-            )}
+            <AccessibilityPanel
+              speechSupported={speechSupported}
+              speaking={speaking}
+              onToggleSpeak={handleToggleSpeak}
+              walletOverpayMode={walletOverpayMode}
+              onWalletOverpayModeChange={setWalletOverpayMode}
+              cashierFirstOfferMode={cashierFirstOfferMode}
+              onCashierFirstOfferModeChange={setCashierFirstOfferMode}
+              cashierAllowedCents={cashierAllowedCents}
+              onToggleCashierAllowedCent={handleToggleCashierAllowedCent}
+              customWallet={customWallet}
+              onCustomWalletChange={setCustomWallet}
+              budgetMode={budgetMode}
+              onBudgetModeChange={setBudgetMode}
+              activeBudget={activeBudget}
+              shoppingListEnabled={shoppingListEnabled}
+              onToggleShoppingList={setShoppingListEnabled}
+              shoppingList={shoppingList}
+              onShoppingListChange={setShoppingList}
+              visibleProducts={visibleProducts}
+              products={products}
+              enabledProductIds={enabledProductIds}
+              onToggleProductEnabled={handleToggleProductEnabled}
+              onProductPriceChange={handleProductPriceChange}
+              caregiverNotice={caregiverNotice}
+              showWalletTotal={showWalletTotal}
+              onToggleShowWalletTotal={setShowWalletTotal}
+              onResetSettings={handleResetSettings}
+              showBrandHeader={isFocusMode}
+              onRestartClick={isFocusMode ? () => setRestartOpen(true) : undefined}
+            />
 
             <StepBar stage={stage} />
           </aside>
@@ -505,6 +504,11 @@ export default function App() {
                 onRemoveProduct={handleRemoveProduct}
                 onUndoProduct={handleUndoProduct}
                 onProceedToCalculation={() => {
+                  if (totalBasketItems <= 1) {
+                    setPaymentKey((k) => k + 1);
+                    navigateToStage('payment');
+                    return;
+                  }
                   setCalculationKey((k) => k + 1);
                   navigateToStage('calculation');
                 }}
@@ -534,10 +538,19 @@ export default function App() {
                 walletOverpayMode={walletOverpayMode}
                 wallet={customWallet}
                 showWalletTotal={showWalletTotal}
-                onBackToCalculation={() => navigateToStage('calculation')}
+                onBackToCalculation={() =>
+                  navigateToStage(totalBasketItems <= 1 ? 'shop' : 'calculation')
+                }
+                backButtonLabel={
+                  totalBasketItems <= 1 ? '← Πίσω στις αγορές' : '← Πίσω στον υπολογισμό'
+                }
                 onBackToShop={() => navigateToStage('shop')}
                 onPaymentComplete={(paid) => {
                   setPaidAmount(paid);
+                  if (toCents(paid) === toCents(basketTotal)) {
+                    navigateToStage('success');
+                    return;
+                  }
                   setChangeKey((k) => k + 1);
                   setCashierKey((k) => k + 1);
                   navigateToStage('change');

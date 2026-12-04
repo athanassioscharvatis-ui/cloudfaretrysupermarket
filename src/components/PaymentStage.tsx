@@ -31,6 +31,7 @@ interface PaymentStageProps {
   showWalletTotal?: boolean;
   onSelectedCountsChange?: (counts: WalletCounts) => void;
   onBackToCalculation: () => void;
+  backButtonLabel?: string;
   onBackToShop: () => void;
   onPaymentComplete: (paidAmount: number) => void;
 }
@@ -39,6 +40,8 @@ interface WalletPiece {
   id: string;
   denom: Denomination;
 }
+
+type AffordabilityStatus = 'pending' | 'enough_confirmed' | 'insufficient_confirmed';
 
 export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
   function PaymentStage(
@@ -49,26 +52,44 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
       showWalletTotal = false,
       onSelectedCountsChange,
       onBackToCalculation,
+      backButtonLabel = '← Πίσω στον υπολογισμό',
       onBackToShop,
       onPaymentComplete,
     },
     headingRef
   ) {
+    // Phase 1: Count wallet & check if money is enough
+    const [countOrder, setCountOrder] = useState<string[]>([]);
+    const [draggedCountPieceId, setDraggedCountPieceId] = useState<string | null>(null);
+    const [isDragOverCountTray, setIsDragOverCountTray] = useState(false);
+    const [countLayoutMode, setCountLayoutMode] = useState<ArithmeticLayoutMode>('horizontal');
+    const [walletTotalInput, setWalletTotalInput] = useState('');
+    const [affordChoice, setAffordChoice] = useState<'yes' | 'no' | null>(null);
+    const [affordabilityStatus, setAffordabilityStatus] =
+      useState<AffordabilityStatus>('pending');
+    const [affordFeedback, setAffordFeedback] = useState<FeedbackState | null>(null);
+
+    // Phase 2: Select money to pay at the register
     const [selectedOrder, setSelectedOrder] = useState<string[]>([]);
     const [draggedPieceId, setDraggedPieceId] = useState<string | null>(null);
     const [isDragOverTray, setIsDragOverTray] = useState(false);
     const [layoutMode, setLayoutMode] = useState<ArithmeticLayoutMode>('horizontal');
     const [sumInput, setSumInput] = useState('');
     const [feedback, setFeedback] = useState<FeedbackState | null>(null);
-    const [confirmedInsufficient, setConfirmedInsufficient] = useState(false);
 
     useEffect(() => {
+      setCountOrder([]);
+      setDraggedCountPieceId(null);
+      setIsDragOverCountTray(false);
+      setWalletTotalInput('');
+      setAffordChoice(null);
+      setAffordabilityStatus('pending');
+      setAffordFeedback(null);
       setSelectedOrder([]);
       setDraggedPieceId(null);
       setIsDragOverTray(false);
       setSumInput('');
       setFeedback(null);
-      setConfirmedInsufficient(false);
     }, [wallet, total]);
 
     const walletPieces = useMemo<WalletPiece[]>(() => {
@@ -89,6 +110,16 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
       }
       return map;
     }, [walletPieces]);
+
+    const countSet = useMemo(() => new Set(countOrder), [countOrder]);
+
+    const countEntries = useMemo(
+      () =>
+        countOrder
+          .map((id) => ({ id, denom: pieceById[id] }))
+          .filter((item): item is { id: string; denom: Denomination } => item.denom !== undefined),
+      [countOrder, pieceById]
+    );
 
     const selectedSet = useMemo(() => new Set(selectedOrder), [selectedOrder]);
 
@@ -120,25 +151,137 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
     const paid = sumMoneyCounts(counts);
     const walletTotal = sumMoneyCounts(wallet);
     const walletInsufficient = toCents(walletTotal) < toCents(total);
+    const needsWalletCount = !showWalletTotal && walletPieces.length > 1;
+    const isPaymentUnlocked = affordabilityStatus === 'enough_confirmed';
 
     const walletAnalysis = useMemo(
       () => analyzeWalletForTarget(wallet, total),
       [wallet, total]
     );
 
+    const addPieceToCount = (pieceId: string) => {
+      if (!(pieceId in pieceById)) return;
+      setCountOrder((prev) => (prev.includes(pieceId) ? prev : [...prev, pieceId]));
+      setAffordabilityStatus('pending');
+      setAffordFeedback(null);
+    };
+
+    const removePieceFromCount = (pieceId: string) => {
+      setCountOrder((prev) => prev.filter((id) => id !== pieceId));
+      setAffordabilityStatus('pending');
+      setAffordFeedback(null);
+    };
+
+    const handleClearCount = () => {
+      setCountOrder([]);
+      setAffordabilityStatus('pending');
+      setAffordFeedback(null);
+    };
+
+    const handleCountTrayDragOver = (e: DragEvent<HTMLElement>) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      if (!isDragOverCountTray) {
+        setIsDragOverCountTray(true);
+      }
+    };
+
+    const handleCountTrayDrop = (e: DragEvent<HTMLElement>) => {
+      e.preventDefault();
+      const rawId = e.dataTransfer.getData('text/plain');
+      const targetId = rawId !== '' ? rawId : draggedCountPieceId;
+      setIsDragOverCountTray(false);
+      setDraggedCountPieceId(null);
+      if (targetId && targetId in pieceById) {
+        addPieceToCount(targetId);
+      }
+    };
+
+    const handleCheckAffordability = () => {
+      if (needsWalletCount) {
+        if (countEntries.length < walletPieces.length) {
+          setAffordFeedback({
+            message:
+              'Πάτησε ή σύρε πρώτα όλα τα κέρματα και χαρτονομίσματα του πορτοφολιού σου για να μπουν στα κουτάκια μέτρησης.',
+            good: false,
+          });
+          return;
+        }
+
+        const parsedWallet = parseEuroInput(walletTotalInput);
+        if (parsedWallet === null) {
+          setAffordFeedback({
+            message: 'Γράψε πρώτα πόσα € έχεις στο πορτοφόλι σου (π.χ. 10 ή 7,50).',
+            good: false,
+          });
+          return;
+        }
+        if (toCents(parsedWallet) !== toCents(walletTotal)) {
+          setAffordFeedback({
+            message:
+              'Έλεγξε ξανά το μέτρημα του πορτοφολιού σου. Πρόσθεσε τα χρήματα στα κουτάκια και γράψε το σωστό σύνολο.',
+            good: false,
+          });
+          return;
+        }
+      }
+
+      if (!affordChoice) {
+        setAffordFeedback({
+          message: 'Διάλεξε αν σου φτάνουν τα χρήματα ή όχι.',
+          good: false,
+        });
+        return;
+      }
+
+      if (affordChoice === 'yes' && walletInsufficient) {
+        setAffordabilityStatus('pending');
+        setAffordFeedback({
+          message: `Κοίτα ξανά: έχεις ${formatEuro(walletTotal)} στο πορτοφόλι σου, ενώ το κόστος είναι ${formatEuro(total)}. Δεν σου φτάνουν!`,
+          good: false,
+        });
+        return;
+      }
+
+      if (affordChoice === 'no' && !walletInsufficient) {
+        setAffordabilityStatus('pending');
+        setAffordFeedback({
+          message: `Κοίτα ξανά: έχεις ${formatEuro(walletTotal)} στο πορτοφόλι σου και το κόστος είναι ${formatEuro(total)}. Σου φτάνουν!`,
+          good: false,
+        });
+        return;
+      }
+
+      if (affordChoice === 'no' && walletInsufficient) {
+        setAffordabilityStatus('insufficient_confirmed');
+        setAffordFeedback({
+          message: `Μπράβο! Κατάλαβες σωστά ότι τα ${formatEuro(walletTotal)} δεν φτάνουν για να πληρώσεις ${formatEuro(total)}. Γύρισε πίσω στις αγορές για να αφαιρέσεις κάποιο προϊόν.`,
+          good: true,
+        });
+        return;
+      }
+
+      setCountOrder([]);
+      setDraggedCountPieceId(null);
+      setIsDragOverCountTray(false);
+      setAffordabilityStatus('enough_confirmed');
+      setAffordFeedback({
+        message: `Μπράβο! Έχεις ${formatEuro(walletTotal)} και σου φτάνουν. Τώρα διάλεξε ποια χρήματα θα δώσεις στο ταμείο.`,
+        good: true,
+      });
+    };
+
     const addPieceToPayment = (pieceId: string) => {
       if (!(pieceId in pieceById)) return;
       setSelectedOrder((prev) => (prev.includes(pieceId) ? prev : [...prev, pieceId]));
       setSumInput('');
       setFeedback(null);
-      setConfirmedInsufficient(false);
     };
 
     const removePieceFromPayment = (pieceId: string) => {
       setSelectedOrder((prev) => prev.filter((id) => id !== pieceId));
       setSumInput('');
       setFeedback(null);
-      setConfirmedInsufficient(false);
     };
 
     const handleUndoMoney = () => {
@@ -146,14 +289,12 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
       setSelectedOrder((prev) => prev.slice(0, -1));
       setSumInput('');
       setFeedback(null);
-      setConfirmedInsufficient(false);
     };
 
     const handleClearMoney = () => {
       setSelectedOrder([]);
       setSumInput('');
       setFeedback(null);
-      setConfirmedInsufficient(false);
     };
 
     const handleTrayDragOver = (e: DragEvent<HTMLElement>) => {
@@ -175,31 +316,10 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
       }
     };
 
-    const handleNotEnoughMoney = () => {
-      if (walletInsufficient) {
-        setConfirmedInsufficient(true);
-        setFeedback({
-          message:
-            'Πολύ σωστά το κατάλαβες! Τα χρήματα στο πορτοφόλι δεν φτάνουν για αυτή την αγορά. Γύρισε πίσω στις αγορές για να αφαιρέσεις κάποιο προϊόν.',
-          good: true,
-        });
-      } else {
-        setConfirmedInsufficient(false);
-        setFeedback({
-          message:
-            'Έχεις αρκετά χρήματα στο πορτοφόλι σου! Κοίτα ξανά τα κέρματα και τα χαρτονομίσματα που έχεις.',
-          good: false,
-        });
-      }
-    };
-
     const handleCheckPayment = () => {
       if (toCents(paid) === 0) {
         setFeedback({
-          message:
-            walletPieces.length === 0
-              ? 'Το πορτοφόλι σου δεν έχει χρήματα. Πάτησε «Δεν μου φτάνουν τα χρήματα» για να γυρίσεις πίσω.'
-              : 'Σύρε ή πάτησε πρώτα χρήματα από το πορτοφόλι σου στα κουτάκια πληρωμής.',
+          message: 'Σύρε ή πάτησε πρώτα χρήματα από το πορτοφόλι σου στα κουτάκια πληρωμής.',
           good: false,
         });
         return;
@@ -225,20 +345,13 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
       }
 
       if (toCents(paid) < toCents(total)) {
-        if (walletInsufficient && toCents(paid) === toCents(walletTotal)) {
-          setFeedback({
-            message:
-              'Διάλεξες όλα τα χρήματα που έχεις και πάλι δεν φτάνουν για το κόστος. Πάτησε «Δεν μου φτάνουν τα χρήματα».',
-            good: false,
-          });
-        } else {
-          setFeedback({
-            message: `Έχεις επιλέξει ${formatEuro(paid)}. Δεν φτάνουν ακόμη για το κόστος των ${formatEuro(total)}. Πρόσθεσε κι άλλα χρήματα από το πορτοφόλι σου.`,
-            good: false,
-          });
-        }
+        setFeedback({
+          message: `Έχεις επιλέξει ${formatEuro(paid)}. Δεν φτάνουν ακόμη για το κόστος των ${formatEuro(total)}. Πρόσθεσε κι άλλα χρήματα από το πορτοφόλι σου.`,
+          good: false,
+        });
         return;
       }
+
       if (
         walletOverpayMode === 'correct' &&
         walletAnalysis.minPayable !== null &&
@@ -256,6 +369,8 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
 
     const allPiecesPlaced =
       walletPieces.length > 0 && selectedEntries.length === walletPieces.length;
+    const allCountPiecesPlaced =
+      walletPieces.length > 0 && countEntries.length === walletPieces.length;
 
     return (
       <section id="paymentStage" className="stage stage-focus-enter">
@@ -269,16 +384,18 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
               3. Πλήρωσε στο ταμείο
             </h2>
             <p className="m-0 font-semibold text-[var(--muted)]">
-              Σύρε ή πάτησε χρήματα από το πορτοφόλι σου για να τα βάλεις στα κουτάκια πληρωμής.
+              {isPaymentUnlocked
+                ? 'Σύρε ή πάτησε χρήματα από το πορτοφόλι σου για να τα βάλεις στα κουτάκια πληρωμής.'
+                : 'Έλεγξε πρώτα αν σου φτάνουν τα χρήματα του πορτοφολιού σου για αυτή την αγορά.'}
             </p>
           </div>
           <button
             type="button"
             onClick={onBackToCalculation}
-            aria-label="Επιστροφή στον υπολογισμό χωρίς να χαθεί η πρόοδος"
+            aria-label="Επιστροφή στο προηγούμενο βήμα χωρίς να χαθεί η πρόοδος"
             className="min-h-[46px] w-full shrink-0 whitespace-nowrap rounded-xl border border-[var(--line)] bg-[#f8faff] px-4 py-2 text-[0.94rem] font-black text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.05)] transition hover:border-[var(--brand)]/40 hover:bg-[var(--brand-soft)] sm:w-auto"
           >
-            ← Πίσω στον υπολογισμό
+            {backButtonLabel}
           </button>
         </div>
 
@@ -288,7 +405,9 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
               🧾 Ταμείο · Κόστος αγοράς
             </h3>
             <p className="mt-0.5 mb-0 text-[0.9rem] font-semibold text-[var(--muted)]">
-              Βάλε από το πορτοφόλι σου χρήματα που να καλύπτουν αυτό το ποσό.
+              {isPaymentUnlocked
+                ? 'Βάλε από το πορτοφόλι σου χρήματα που να καλύπτουν αυτό το ποσό.'
+                : 'Σύγκρινε τα χρήματα του πορτοφολιού σου με αυτό το ποσό.'}
             </p>
           </div>
           <strong className="rounded-xl bg-[var(--warn-bg)] px-4 py-2 text-[2rem] font-black leading-none tabular-nums text-[var(--brand-dark)] ring-1 ring-[var(--warn-border)]">
@@ -308,20 +427,37 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                   draggable={false}
                 />
               </div>
-              <h3 className="m-0 text-[1.2rem] font-black">Το πορτοφόλι σου</h3>
+              <div>
+                <h3 className="m-0 text-[1.2rem] font-black">Το πορτοφόλι σου</h3>
+                {!isPaymentUnlocked && needsWalletCount && (
+                  <p className="mt-0.5 mb-0 text-[0.84rem] font-semibold text-[var(--muted)]">
+                    Πάτησε ή σύρε κάθε νόμισμα και χαρτονόμισμα για να μπει στα κουτάκια μέτρησης.
+                  </p>
+                )}
+              </div>
             </div>
-            {showWalletTotal && (
-              <span className="rounded-xl bg-[var(--brand-soft)] px-3.5 py-1.5 text-[0.95rem] font-black tabular-nums text-[var(--brand-dark)]">
-                Σύνολο στο πορτοφόλι: {formatEuro(walletTotal)}
-              </span>
-            )}
+
+            <div className="flex flex-wrap items-center gap-2">
+              {(showWalletTotal || isPaymentUnlocked) && (
+                <span className="rounded-xl bg-[var(--brand-soft)] px-3.5 py-1.5 text-[0.95rem] font-black tabular-nums text-[var(--brand-dark)]">
+                  Σύνολο στο πορτοφόλι: {formatEuro(walletTotal)}
+                </span>
+              )}
+            </div>
           </div>
 
           {walletPieces.length === 0 ? (
-            <div className="mb-4 rounded-2xl border border-[var(--warn-border)] bg-[var(--warn-bg)] p-4">
+            <div className="rounded-2xl border border-[var(--warn-border)] bg-[var(--warn-bg)] p-4">
               <p className="m-0 font-extrabold text-[var(--warn-text)]">
-                Το πορτοφόλι είναι άδειο. Πρόσθεσε χρήματα από τις Ρυθμίσεις εκπαιδευτικού ή γύρισε πίσω στις αγορές.
+                Το πορτοφόλι είναι άδειο (0 €). Πρόσθεσε χρήματα από τις Ρυθμίσεις εκπαιδευτικού ή γύρισε πίσω στις αγορές.
               </p>
+              <button
+                type="button"
+                onClick={onBackToShop}
+                className="mt-3 min-h-[48px] w-full rounded-xl bg-[var(--brand)] px-4 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(66,99,235,0.2)] transition hover:bg-[var(--brand-dark)]"
+              >
+                ← Πίσω στις αγορές για αλλαγή καλαθιού
+              </button>
             </div>
           ) : (
             <div
@@ -329,34 +465,104 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
               aria-label="Χρήματα στο πορτοφόλι"
             >
               {walletPieces.map((piece) => {
-                const isSelected = selectedSet.has(piece.id);
                 const speechLabel = getDenominationSpeechLabel(piece.denom);
+
+                if (isPaymentUnlocked) {
+                  const isSelected = selectedSet.has(piece.id);
+                  return (
+                    <button
+                      key={piece.id}
+                      type="button"
+                      disabled={isSelected}
+                      draggable={!isSelected}
+                      onDragStart={(e) => {
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData('text/plain', piece.id);
+                        setDraggedPieceId(piece.id);
+                      }}
+                      onDragEnd={() => {
+                        setDraggedPieceId(null);
+                        setIsDragOverTray(false);
+                      }}
+                      onClick={() => addPieceToPayment(piece.id)}
+                      aria-label={
+                        isSelected
+                          ? `${speechLabel} — μπήκε για πληρωμή`
+                          : `Βάλε ${speechLabel} για πληρωμή`
+                      }
+                      className={`flex min-h-[185px] flex-col items-center justify-center gap-2 rounded-2xl border-2 px-2.5 py-3.5 transition ${
+                        isSelected
+                          ? 'cursor-default border-dashed border-[#cbd5e1] bg-white/55 opacity-45'
+                          : 'cursor-grab border-[#dde2ef] bg-[#fbfdfc] hover:-translate-y-0.5 hover:border-[var(--brand)] hover:bg-[#f4f1ff] active:cursor-grabbing'
+                      }`}
+                    >
+                      <div className="flex w-full items-center justify-center rounded-xl bg-white/85 px-2 py-1.5 ring-1 ring-inset ring-slate-200/70">
+                        <EuroVisual value={piece.denom} />
+                      </div>
+                      <span className="text-[1.4rem] font-black leading-none tabular-nums text-[var(--brand-dark)]">
+                        {formatEuro(piece.denom)}
+                      </span>
+                      <small
+                        className={`text-[0.88rem] font-extrabold ${
+                          isSelected ? 'text-[var(--success)]' : 'text-[var(--muted)]'
+                        }`}
+                      >
+                        {isSelected ? '✓ Στα κουτάκια' : 'Σύρε ή πάτησε'}
+                      </small>
+                    </button>
+                  );
+                }
+
+                if (needsWalletCount) {
+                  const isCounted = countSet.has(piece.id);
+                  return (
+                    <button
+                      key={piece.id}
+                      type="button"
+                      disabled={isCounted}
+                      draggable={!isCounted}
+                      onDragStart={(e) => {
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData('text/plain', piece.id);
+                        setDraggedCountPieceId(piece.id);
+                      }}
+                      onDragEnd={() => {
+                        setDraggedCountPieceId(null);
+                        setIsDragOverCountTray(false);
+                      }}
+                      onClick={() => addPieceToCount(piece.id)}
+                      aria-label={
+                        isCounted
+                          ? `${speechLabel} — μπήκε στα κουτάκια μέτρησης`
+                          : `Βάλε ${speechLabel} στα κουτάκια μέτρησης`
+                      }
+                      className={`flex min-h-[178px] flex-col items-center justify-center gap-2 rounded-2xl border-2 px-2.5 py-3 transition ${
+                        isCounted
+                          ? 'cursor-default border-dashed border-[#cbd5e1] bg-white/55 opacity-45'
+                          : 'cursor-grab border-[#dde2ef] bg-[#fbfdfc] hover:-translate-y-0.5 hover:border-[var(--brand)] hover:bg-[#f4f1ff] active:cursor-grabbing'
+                      }`}
+                    >
+                      <div className="flex w-full items-center justify-center rounded-xl bg-white/85 px-2 py-1.5 ring-1 ring-inset ring-slate-200/70">
+                        <EuroVisual value={piece.denom} />
+                      </div>
+                      <span className="text-[1.4rem] font-black leading-none tabular-nums text-[var(--brand-dark)]">
+                        {formatEuro(piece.denom)}
+                      </span>
+                      <small
+                        className={`text-[0.86rem] font-extrabold ${
+                          isCounted ? 'text-[var(--success)]' : 'text-[var(--muted)]'
+                        }`}
+                      >
+                        {isCounted ? '✓ Στα κουτάκια' : 'Πάτησε ή σύρε'}
+                      </small>
+                    </button>
+                  );
+                }
+
                 return (
-                  <button
+                  <div
                     key={piece.id}
-                    type="button"
-                    disabled={isSelected}
-                    draggable={!isSelected}
-                    onDragStart={(e) => {
-                      e.dataTransfer.effectAllowed = 'move';
-                      e.dataTransfer.setData('text/plain', piece.id);
-                      setDraggedPieceId(piece.id);
-                    }}
-                    onDragEnd={() => {
-                      setDraggedPieceId(null);
-                      setIsDragOverTray(false);
-                    }}
-                    onClick={() => addPieceToPayment(piece.id)}
-                    aria-label={
-                      isSelected
-                        ? `${speechLabel} — μπήκε για πληρωμή`
-                        : `Βάλε ${speechLabel} για πληρωμή`
-                    }
-                    className={`flex min-h-[185px] flex-col items-center justify-center gap-2 rounded-2xl border-2 px-2.5 py-3.5 transition ${
-                      isSelected
-                        ? 'cursor-default border-dashed border-[#cbd5e1] bg-white/55 opacity-45'
-                        : 'cursor-grab border-[#dde2ef] bg-[#fbfdfc] hover:-translate-y-0.5 hover:border-[var(--brand)] hover:bg-[#f4f1ff] active:cursor-grabbing'
-                    }`}
+                    className="flex min-h-[168px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-[#dde2ef] bg-[#fbfdfc] px-2.5 py-3"
                   >
                     <div className="flex w-full items-center justify-center rounded-xl bg-white/85 px-2 py-1.5 ring-1 ring-inset ring-slate-200/70">
                       <EuroVisual value={piece.denom} />
@@ -364,312 +570,628 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                     <span className="text-[1.4rem] font-black leading-none tabular-nums text-[var(--brand-dark)]">
                       {formatEuro(piece.denom)}
                     </span>
-                    <small
-                      className={`text-[0.88rem] font-extrabold ${
-                        isSelected ? 'text-[var(--success)]' : 'text-[var(--muted)]'
-                      }`}
-                    >
-                      {isSelected ? '✓ Στα κουτάκια' : 'Σύρε ή πάτησε'}
-                    </small>
-                  </button>
+                  </div>
                 );
               })}
             </div>
           )}
 
-          {walletPieces.length > 0 && (
-            <div className="mt-5 mb-4">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
-                <label
-                  htmlFor="paymentSumInput"
-                  className="block font-extrabold text-[var(--ink)]"
-                >
-                  Χρήματα που δίνεις στο ταμείο:
-                </label>
+          {/* Phase 1 Questions & Check */}
+          {walletPieces.length > 0 && !isPaymentUnlocked && (
+            <div className="mt-5 rounded-2xl border border-[#c9d3f8] bg-[#f7f9ff] p-4 sm:p-5">
+              {needsWalletCount && (
+                <div className="mb-5">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
+                    <label
+                      htmlFor="walletTotalCheckInput"
+                      className="block font-extrabold text-[var(--ink)]"
+                    >
+                      1. Πρόσθεσε και γράψε πόσα € έχεις στο πορτοφόλι σου:
+                    </label>
 
-                <div
-                  role="group"
-                  aria-label="Διάταξη πληρωμής"
-                  className="inline-flex rounded-xl border border-[var(--line)] bg-[#f3f5fc] p-1"
-                >
+                    <div className="flex flex-wrap items-center gap-2">
+                      {countEntries.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={handleClearCount}
+                          className="min-h-[38px] rounded-lg border border-[var(--line)] bg-white px-2.5 py-1 text-[0.8rem] font-black text-[var(--muted)] transition hover:bg-[#eef1f8]"
+                        >
+                          ↺ Άδειασε
+                        </button>
+                      )}
+
+                      <div
+                        role="group"
+                        aria-label="Διάταξη μέτρησης πορτοφολιού"
+                        className="inline-flex rounded-xl border border-[var(--line)] bg-white p-1"
+                      >
+                        <button
+                          type="button"
+                          aria-pressed={countLayoutMode === 'horizontal'}
+                          onClick={() => setCountLayoutMode('horizontal')}
+                          className={`min-h-[38px] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
+                            countLayoutMode === 'horizontal'
+                              ? 'bg-[var(--brand-soft)] text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.08)]'
+                              : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                          }`}
+                        >
+                          ↔ Οριζόντια
+                        </button>
+                        <button
+                          type="button"
+                          aria-pressed={countLayoutMode === 'vertical'}
+                          onClick={() => setCountLayoutMode('vertical')}
+                          className={`min-h-[38px] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
+                            countLayoutMode === 'vertical'
+                              ? 'bg-[var(--brand-soft)] text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.08)]'
+                              : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                          }`}
+                        >
+                          ↕ Κάθετη πράξη
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {countLayoutMode === 'horizontal' ? (
+                    <div
+                      onDragOver={handleCountTrayDragOver}
+                      onDragLeave={(e) => {
+                        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                          setIsDragOverCountTray(false);
+                        }
+                      }}
+                      onDrop={handleCountTrayDrop}
+                      aria-label="Κουτάκια πρόσθεσης για το μέτρημα του πορτοφολιού"
+                      className={`rounded-2xl border-2 p-4 transition ${
+                        isDragOverCountTray
+                          ? 'border-dashed border-[var(--brand)] bg-[var(--brand-soft)] ring-4 ring-[var(--brand)]/20'
+                          : 'border-[#c9d3f8] bg-white'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        {countEntries.map((entry, idx) => (
+                          <div key={`count-${entry.id}`} className="flex items-center gap-2.5">
+                            {idx > 0 && (
+                              <span
+                                className="text-[1.6rem] font-black text-[var(--ink)]"
+                                aria-hidden="true"
+                              >
+                                +
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => removePieceFromCount(entry.id)}
+                              aria-label={`${getDenominationSpeechLabel(entry.denom)} — πάτησε για αφαίρεση από το μέτρημα`}
+                              title="Πάτησε για αφαίρεση"
+                              className="flex min-h-[76px] min-w-[116px] flex-col items-center justify-center gap-1 rounded-xl border-2 border-[var(--brand)] bg-[#f8faff] px-2.5 py-2 text-[var(--brand-dark)] transition hover:bg-[#eef2ff]"
+                            >
+                              <div className="w-[84px]">
+                                <EuroVisual value={entry.denom} size="compact" />
+                              </div>
+                              <span className="text-[1rem] font-black leading-none tabular-nums">
+                                {formatEuro(entry.denom)}
+                              </span>
+                            </button>
+                          </div>
+                        ))}
+
+                        {!allCountPiecesPlaced && (
+                          <>
+                            {countEntries.length > 0 && (
+                              <span
+                                className="text-[1.6rem] font-black text-[var(--ink)]"
+                                aria-hidden="true"
+                              >
+                                +
+                              </span>
+                            )}
+                            <div
+                              className={`flex min-h-[76px] min-w-[144px] items-center justify-center rounded-xl border-2 border-dashed px-3.5 py-2 text-center text-[0.92rem] font-extrabold transition ${
+                                isDragOverCountTray
+                                  ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-dark)]'
+                                  : 'border-[#94a3b8] bg-[#f8faff] text-[var(--muted)]'
+                              }`}
+                            >
+                              {isDragOverCountTray
+                                ? 'Άφησέ το!'
+                                : countEntries.length === 0
+                                  ? '? Πάτησε ή σύρε χρήματα'
+                                  : '+ Πάτησε κι άλλο'}
+                            </div>
+                          </>
+                        )}
+
+                        {countEntries.length > 0 && (
+                          <>
+                            <span
+                              className="text-[1.6rem] font-black text-[var(--ink)]"
+                              aria-hidden="true"
+                            >
+                              =
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <input
+                                id="walletTotalCheckInput"
+                                type="text"
+                                inputMode="decimal"
+                                placeholder="?"
+                                aria-label="Σύνολο χρημάτων στο πορτοφόλι σε ευρώ"
+                                value={walletTotalInput}
+                                onChange={(e) => {
+                                  const raw = e.target.value;
+                                  if (!/^[0-9.,]*$/.test(raw)) return;
+                                  setWalletTotalInput(raw);
+                                  setAffordabilityStatus('pending');
+                                  setAffordFeedback(null);
+                                }}
+                                className="min-h-[68px] w-[112px] rounded-xl border-2 border-[var(--brand)] bg-white px-3 py-2 text-center text-[1.4rem] font-black tabular-nums text-[var(--brand-dark)]"
+                              />
+                              <span className="text-[1.4rem] font-black text-[var(--ink)]">€</span>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      onDragOver={handleCountTrayDragOver}
+                      onDragLeave={(e) => {
+                        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                          setIsDragOverCountTray(false);
+                        }
+                      }}
+                      onDrop={handleCountTrayDrop}
+                      className={`rounded-2xl border-2 p-4 transition sm:p-5 ${
+                        isDragOverCountTray
+                          ? 'border-dashed border-[var(--brand)] bg-[var(--brand-soft)] ring-4 ring-[var(--brand)]/20'
+                          : 'border-[#c9d3f8] bg-white'
+                      }`}
+                      aria-label="Κάθετη πρόσθεση χρημάτων πορτοφολιού"
+                    >
+                      <VerticalEuroHeader />
+
+                      <div className="divide-y divide-dashed divide-[#e2e8f0]">
+                        {countEntries.map((entry, idx) => {
+                          const amountCents = toCents(entry.denom);
+                          const eurosText = String(Math.floor(amountCents / 100));
+                          const centsText = String(amountCents % 100).padStart(2, '0');
+                          return (
+                            <VerticalEuroSlotRow
+                              key={`vcount-${entry.id}`}
+                              operator={idx > 0 ? '+' : undefined}
+                              label={
+                                <span className="truncate">
+                                  {getDenominationSpeechLabel(entry.denom)}
+                                </span>
+                              }
+                              eurosText={eurosText}
+                              centsText={centsText}
+                              isFilled
+                              isDragOver={false}
+                              emptyAriaLabel=""
+                              filledAriaLabel={`${getDenominationSpeechLabel(entry.denom)} — πάτησε για αφαίρεση`}
+                              onClickSlot={() => removePieceFromCount(entry.id)}
+                              onDragOverSlot={handleCountTrayDragOver}
+                              onDragLeaveSlot={() => {}}
+                              onDropSlot={handleCountTrayDrop}
+                            />
+                          );
+                        })}
+
+                        {!allCountPiecesPlaced && (
+                          <VerticalEuroSlotRow
+                            operator={countEntries.length > 0 ? '+' : undefined}
+                            label={
+                              <span className="text-[var(--muted)]">
+                                {countEntries.length === 0
+                                  ? 'Πάτησε ή σύρε χρήματα'
+                                  : 'Πρόσθεσε το επόμενο'}
+                              </span>
+                            }
+                            isFilled={false}
+                            isDragOver={isDragOverCountTray}
+                            emptyAriaLabel="Πάτησε ή σύρε εδώ νόμισμα ή χαρτονόμισμα από το πορτοφόλι"
+                            filledAriaLabel=""
+                            onClickSlot={() => {}}
+                            onDragOverSlot={handleCountTrayDragOver}
+                            onDragLeaveSlot={() => setIsDragOverCountTray(false)}
+                            onDropSlot={handleCountTrayDrop}
+                          />
+                        )}
+                      </div>
+
+                      <div className="my-1.5 border-t-[3px] border-[var(--ink)]" aria-hidden="true" />
+
+                      <VerticalEuroRow
+                        eurosId="walletTotalCheckInput"
+                        operator="="
+                        isResult
+                        label={
+                          <span className="text-[1rem] font-black text-[var(--success)]">
+                            Σύνολο πορτοφολιού
+                          </span>
+                        }
+                        value={walletTotalInput}
+                        onChange={(nextVal) => {
+                          setWalletTotalInput(nextVal);
+                          setAffordabilityStatus('pending');
+                          setAffordFeedback(null);
+                        }}
+                        eurosAriaLabel="Σύνολο πορτοφολιού — Ευρώ"
+                        centsAriaLabel="Σύνολο πορτοφολιού — Λεπτά"
+                      />
+
+                      <p className="mt-2.5 mb-0 text-[0.8rem] font-semibold text-[var(--muted)]">
+                        Ξεκίνα προσθέτοντας πρώτα τα λεπτά (δεξιά) και μετά τα ευρώ (αριστερά). Αν δεν έχει λεπτά, άφησε το δεξί κουτάκι κενό ή γράψε 00.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="mb-4">
+                <p className="mb-2.5 font-extrabold text-[var(--ink)]">
+                  {needsWalletCount ? 2 : 1}. Σου φτάνουν τα χρήματα για να πληρώσεις (Κόστος:{' '}
+                  {formatEuro(total)});
+                </p>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <button
                     type="button"
-                    aria-pressed={layoutMode === 'horizontal'}
-                    onClick={() => setLayoutMode('horizontal')}
-                    className={`min-h-[38px] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
-                      layoutMode === 'horizontal'
-                        ? 'bg-white text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.08)]'
-                        : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                    aria-pressed={affordChoice === 'yes'}
+                    onClick={() => {
+                      setAffordChoice('yes');
+                      setAffordabilityStatus('pending');
+                      setAffordFeedback(null);
+                    }}
+                    className={`min-h-[52px] rounded-xl border-2 px-4 py-2.5 text-[0.98rem] font-black transition ${
+                      affordChoice === 'yes'
+                        ? 'border-[var(--success)] bg-[var(--success-soft)] text-[var(--success)] shadow-[inset_0_0_0_1px_var(--success)]'
+                        : 'border-[var(--line)] bg-white text-[var(--ink)] hover:border-[var(--brand)]/50'
                     }`}
                   >
-                    ↔ Οριζόντια
+                    ✓ Ναι, μου φτάνουν
                   </button>
                   <button
                     type="button"
-                    aria-pressed={layoutMode === 'vertical'}
-                    onClick={() => setLayoutMode('vertical')}
-                    className={`min-h-[38px] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
-                      layoutMode === 'vertical'
-                        ? 'bg-white text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.08)]'
-                        : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                    aria-pressed={affordChoice === 'no'}
+                    onClick={() => {
+                      setAffordChoice('no');
+                      setAffordabilityStatus('pending');
+                      setAffordFeedback(null);
+                    }}
+                    className={`min-h-[52px] rounded-xl border-2 px-4 py-2.5 text-[0.98rem] font-black transition ${
+                      affordChoice === 'no'
+                        ? 'border-[var(--warn-border)] bg-[var(--warn-bg)] text-[var(--warn-text)] shadow-[inset_0_0_0_1px_var(--warn-border)]'
+                        : 'border-[var(--line)] bg-white text-[var(--ink)] hover:border-[var(--brand)]/50'
                     }`}
                   >
-                    ↕ Κάθετη πράξη
+                    ✗ Όχι, δεν μου φτάνουν
                   </button>
                 </div>
               </div>
 
-              {layoutMode === 'horizontal' ? (
+              <button
+                type="button"
+                onClick={handleCheckAffordability}
+                className="min-h-[50px] w-full rounded-xl bg-[var(--brand)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(66,99,235,0.2)] transition hover:bg-[var(--brand-dark)] sm:w-auto"
+              >
+                Έλεγχος πορτοφολιού
+              </button>
+
+              {affordabilityStatus === 'insufficient_confirmed' && (
+                <button
+                  type="button"
+                  onClick={onBackToShop}
+                  className="mt-3 min-h-[48px] w-full rounded-xl bg-[var(--success)] px-4 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(21,128,61,0.2)] transition hover:bg-[#166534]"
+                >
+                  ← Πίσω στις αγορές για αλλαγή καλαθιού
+                </button>
+              )}
+
+              {affordFeedback && (
                 <div
-                  onDragOver={handleTrayDragOver}
-                  onDragLeave={(e) => {
-                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                      setIsDragOverTray(false);
-                    }
-                  }}
-                  onDrop={handleTrayDrop}
-                  aria-label="Περιοχή πληρωμής — σύρε εδώ χρήματα"
-                  className={`rounded-2xl border-2 p-4 transition ${
-                    isDragOverTray
-                      ? 'border-dashed border-[var(--brand)] bg-[var(--brand-soft)] ring-4 ring-[var(--brand)]/20'
-                      : 'border-[#c9d3f8] bg-[#f4f7ff]'
+                  aria-live="polite"
+                  className={`mt-3 flex items-center justify-between gap-2 font-extrabold ${
+                    affordFeedback.good ? 'text-[var(--success)]' : 'text-[#c2410c]'
                   }`}
                 >
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    {selectedEntries.map((entry, idx) => (
-                      <div key={entry.id} className="flex items-center gap-2.5">
-                        {idx > 0 && (
-                          <span
-                            className="text-[1.6rem] font-black text-[var(--ink)]"
-                            aria-hidden="true"
-                          >
-                            +
-                          </span>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => removePieceFromPayment(entry.id)}
-                          aria-label={`${getDenominationSpeechLabel(entry.denom)} — πάτησε για αφαίρεση από την πληρωμή`}
-                          title="Πάτησε για αφαίρεση"
-                          className="flex min-h-[76px] min-w-[116px] flex-col items-center justify-center gap-1 rounded-xl border-2 border-[var(--brand)] bg-white px-2.5 py-2 text-[var(--brand-dark)] transition hover:bg-[#eef2ff]"
-                        >
-                          <div className="w-[84px]">
-                            <EuroVisual value={entry.denom} size="compact" />
-                          </div>
-                          <span className="text-[1rem] font-black leading-none tabular-nums">
-                            {formatEuro(entry.denom)}
-                          </span>
-                        </button>
-                      </div>
-                    ))}
-
-                    {!allPiecesPlaced && (
-                      <>
-                        {selectedEntries.length > 0 && (
-                          <span
-                            className="text-[1.6rem] font-black text-[var(--ink)]"
-                            aria-hidden="true"
-                          >
-                            +
-                          </span>
-                        )}
-                        <div
-                          className={`flex min-h-[76px] min-w-[144px] items-center justify-center rounded-xl border-2 border-dashed px-3.5 py-2 text-center text-[0.92rem] font-extrabold transition ${
-                            isDragOverTray
-                              ? 'border-[var(--brand)] bg-white text-[var(--brand-dark)]'
-                              : 'border-[#94a3b8] bg-white/80 text-[var(--muted)]'
-                          }`}
-                        >
-                          {isDragOverTray
-                            ? 'Άφησέ το!'
-                            : selectedEntries.length === 0
-                              ? '? Σύρε ή πάτησε χρήματα'
-                              : '+ Σύρε κι άλλο'}
-                        </div>
-                      </>
-                    )}
-
-                    {selectedEntries.length > 0 && (
-                      <>
-                        <span
-                          className="text-[1.6rem] font-black text-[var(--ink)]"
-                          aria-hidden="true"
-                        >
-                          =
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <input
-                            id="paymentSumInput"
-                            type="text"
-                            inputMode="decimal"
-                            placeholder="?"
-                            aria-label="Σύνολο χρημάτων που επέλεξες σε ευρώ"
-                            value={sumInput}
-                            onChange={(e) => {
-                              const raw = e.target.value;
-                              if (!/^[0-9.,]*$/.test(raw)) return;
-                              setSumInput(raw);
-                              setFeedback(null);
-                            }}
-                            className="min-h-[68px] w-[112px] rounded-xl border-2 border-[var(--brand)] bg-white px-3 py-2 text-center text-[1.4rem] font-black tabular-nums text-[var(--brand-dark)]"
-                          />
-                          <span className="text-[1.4rem] font-black text-[var(--ink)]">€</span>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <div
-                  onDragOver={handleTrayDragOver}
-                  onDragLeave={(e) => {
-                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                      setIsDragOverTray(false);
-                    }
-                  }}
-                  onDrop={handleTrayDrop}
-                  className={`rounded-2xl border-2 p-4 transition sm:p-5 ${
-                    isDragOverTray
-                      ? 'border-dashed border-[var(--brand)] bg-[var(--brand-soft)] ring-4 ring-[var(--brand)]/20'
-                      : 'border-[#c9d3f8] bg-[#f8faff]'
-                  }`}
-                  aria-label="Κάθετη πρόσθεση χρημάτων πληρωμής"
-                >
-                  <VerticalEuroHeader />
-
-                  <div className="divide-y divide-dashed divide-[#e2e8f0]">
-                    {selectedEntries.map((entry, idx) => {
-                      const amountCents = toCents(entry.denom);
-                      const eurosText = String(Math.floor(amountCents / 100));
-                      const centsText = String(amountCents % 100).padStart(2, '0');
-                      return (
-                        <VerticalEuroSlotRow
-                          key={entry.id}
-                          operator={idx > 0 ? '+' : undefined}
-                          label={
-                            <span className="truncate">
-                              {getDenominationSpeechLabel(entry.denom)}
-                            </span>
-                          }
-                          eurosText={eurosText}
-                          centsText={centsText}
-                          isFilled
-                          isDragOver={false}
-                          emptyAriaLabel=""
-                          filledAriaLabel={`${getDenominationSpeechLabel(entry.denom)} — πάτησε για αφαίρεση`}
-                          onClickSlot={() => removePieceFromPayment(entry.id)}
-                          onDragOverSlot={handleTrayDragOver}
-                          onDragLeaveSlot={() => {}}
-                          onDropSlot={handleTrayDrop}
-                        />
-                      );
-                    })}
-
-                    {!allPiecesPlaced && (
-                      <VerticalEuroSlotRow
-                        operator={selectedEntries.length > 0 ? '+' : undefined}
-                        label={
-                          <span className="text-[var(--muted)]">
-                            {selectedEntries.length === 0
-                              ? 'Σύρε ή πάτησε χρήματα'
-                              : 'Πρόσθεσε κι άλλο (προαιρετικό)'}
-                          </span>
-                        }
-                        isFilled={false}
-                        isDragOver={isDragOverTray}
-                        emptyAriaLabel="Σύρε εδώ νόμισμα ή χαρτονόμισμα από το πορτοφόλι"
-                        filledAriaLabel=""
-                        onClickSlot={() => {}}
-                        onDragOverSlot={handleTrayDragOver}
-                        onDragLeaveSlot={() => setIsDragOverTray(false)}
-                        onDropSlot={handleTrayDrop}
-                      />
-                    )}
-                  </div>
-
-                  <div className="my-1.5 border-t-[3px] border-[var(--ink)]" aria-hidden="true" />
-
-                  <VerticalEuroRow
-                    eurosId="paymentSumInput"
-                    operator="="
-                    isResult
-                    label={
-                      <span className="text-[1rem] font-black text-[var(--success)]">
-                        Σύνολο πληρωμής
-                      </span>
-                    }
-                    value={sumInput}
-                    onChange={(nextVal) => {
-                      setSumInput(nextVal);
-                      setFeedback(null);
-                    }}
-                    eurosAriaLabel="Σύνολο πληρωμής — Ευρώ"
-                    centsAriaLabel="Σύνολο πληρωμής — Λεπτά"
-                  />
-
-                  <p className="mt-2.5 mb-0 text-[0.8rem] font-semibold text-[var(--muted)]">
-                    Ξεκίνα προσθέτοντας πρώτα τα λεπτά (δεξιά) και μετά τα ευρώ (αριστερά). Αν δεν έχει λεπτά, άφησε το δεξί κουτάκι κενό ή γράψε 00.
-                  </p>
+                  <span>{affordFeedback.message}</span>
+                  <SpeakButton text={affordFeedback.message} />
                 </div>
               )}
             </div>
           )}
 
-          <div className="flex flex-wrap gap-2.5">
-            <button
-              type="button"
-              onClick={handleUndoMoney}
-              disabled={history.length === 0}
-              className="min-h-[48px] rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-4 py-2.5 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              ↶ Αναίρεση τελευταίου
-            </button>
-            <button
-              type="button"
-              onClick={handleClearMoney}
-              className="min-h-[48px] rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-4 py-2.5 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0]"
-            >
-              Καθάρισε τα χρήματα
-            </button>
-          </div>
+          {/* Phase 2: Unlocked Payment Selection */}
+          {walletPieces.length > 0 && isPaymentUnlocked && (
+            <>
+              {affordFeedback && (
+                <div
+                  aria-live="polite"
+                  className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-[#c7ebd4] bg-[var(--success-soft)] px-4 py-3 font-extrabold text-[var(--success)]"
+                >
+                  <span>{affordFeedback.message}</span>
+                  <SpeakButton text={affordFeedback.message} />
+                </div>
+              )}
 
-          <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={handleCheckPayment}
-              disabled={walletPieces.length === 0}
-              className="min-h-[50px] w-full rounded-xl bg-[var(--brand)] px-4 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(66,99,235,0.2)] transition hover:bg-[var(--brand-dark)] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none"
-            >
-              Πλήρωσα
-            </button>
-            <button
-              type="button"
-              onClick={handleNotEnoughMoney}
-              className="min-h-[50px] w-full rounded-xl border-2 border-[var(--warn-border)] bg-[var(--warn-bg)] px-4 py-2.5 font-black text-[var(--warn-text)] transition hover:bg-[#ffedd5]"
-            >
-              Δεν μου φτάνουν τα χρήματα
-            </button>
-          </div>
+              <div className="mt-5 mb-4">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
+                  <label
+                    htmlFor="paymentSumInput"
+                    className="block font-extrabold text-[var(--ink)]"
+                  >
+                    Χρήματα που δίνεις στο ταμείο:
+                  </label>
 
-          {confirmedInsufficient && (
-            <button
-              type="button"
-              onClick={onBackToShop}
-              className="mt-3 min-h-[48px] w-full rounded-xl bg-[var(--success)] px-4 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(21,128,61,0.2)] transition hover:bg-[#166534]"
-            >
-              ← Πίσω στις αγορές για αλλαγή καλαθιού
-            </button>
+                  <div
+                    role="group"
+                    aria-label="Διάταξη πληρωμής"
+                    className="inline-flex rounded-xl border border-[var(--line)] bg-[#f3f5fc] p-1"
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={layoutMode === 'horizontal'}
+                      onClick={() => setLayoutMode('horizontal')}
+                      className={`min-h-[38px] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
+                        layoutMode === 'horizontal'
+                          ? 'bg-white text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.08)]'
+                          : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                      }`}
+                    >
+                      ↔ Οριζόντια
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={layoutMode === 'vertical'}
+                      onClick={() => setLayoutMode('vertical')}
+                      className={`min-h-[38px] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
+                        layoutMode === 'vertical'
+                          ? 'bg-white text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.08)]'
+                          : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                      }`}
+                    >
+                      ↕ Κάθετη πράξη
+                    </button>
+                  </div>
+                </div>
+
+                {layoutMode === 'horizontal' ? (
+                  <div
+                    onDragOver={handleTrayDragOver}
+                    onDragLeave={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                        setIsDragOverTray(false);
+                      }
+                    }}
+                    onDrop={handleTrayDrop}
+                    aria-label="Περιοχή πληρωμής — σύρε εδώ χρήματα"
+                    className={`rounded-2xl border-2 p-4 transition ${
+                      isDragOverTray
+                        ? 'border-dashed border-[var(--brand)] bg-[var(--brand-soft)] ring-4 ring-[var(--brand)]/20'
+                        : 'border-[#c9d3f8] bg-[#f4f7ff]'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      {selectedEntries.map((entry, idx) => (
+                        <div key={entry.id} className="flex items-center gap-2.5">
+                          {idx > 0 && (
+                            <span
+                              className="text-[1.6rem] font-black text-[var(--ink)]"
+                              aria-hidden="true"
+                            >
+                              +
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => removePieceFromPayment(entry.id)}
+                            aria-label={`${getDenominationSpeechLabel(entry.denom)} — πάτησε για αφαίρεση από την πληρωμή`}
+                            title="Πάτησε για αφαίρεση"
+                            className="flex min-h-[76px] min-w-[116px] flex-col items-center justify-center gap-1 rounded-xl border-2 border-[var(--brand)] bg-white px-2.5 py-2 text-[var(--brand-dark)] transition hover:bg-[#eef2ff]"
+                          >
+                            <div className="w-[84px]">
+                              <EuroVisual value={entry.denom} size="compact" />
+                            </div>
+                            <span className="text-[1rem] font-black leading-none tabular-nums">
+                              {formatEuro(entry.denom)}
+                            </span>
+                          </button>
+                        </div>
+                      ))}
+
+                      {!allPiecesPlaced && (
+                        <>
+                          {selectedEntries.length > 0 && (
+                            <span
+                              className="text-[1.6rem] font-black text-[var(--ink)]"
+                              aria-hidden="true"
+                            >
+                              +
+                            </span>
+                          )}
+                          <div
+                            className={`flex min-h-[76px] min-w-[144px] items-center justify-center rounded-xl border-2 border-dashed px-3.5 py-2 text-center text-[0.92rem] font-extrabold transition ${
+                              isDragOverTray
+                                ? 'border-[var(--brand)] bg-white text-[var(--brand-dark)]'
+                                : 'border-[#94a3b8] bg-white/80 text-[var(--muted)]'
+                            }`}
+                          >
+                            {isDragOverTray
+                              ? 'Άφησέ το!'
+                              : selectedEntries.length === 0
+                                ? '? Σύρε ή πάτησε χρήματα'
+                                : '+ Σύρε κι άλλο'}
+                          </div>
+                        </>
+                      )}
+
+                      {selectedEntries.length > 0 && (
+                        <>
+                          <span
+                            className="text-[1.6rem] font-black text-[var(--ink)]"
+                            aria-hidden="true"
+                          >
+                            =
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <input
+                              id="paymentSumInput"
+                              type="text"
+                              inputMode="decimal"
+                              placeholder="?"
+                              aria-label="Σύνολο χρημάτων που επέλεξες σε ευρώ"
+                              value={sumInput}
+                              onChange={(e) => {
+                                const raw = e.target.value;
+                                if (!/^[0-9.,]*$/.test(raw)) return;
+                                setSumInput(raw);
+                                setFeedback(null);
+                              }}
+                              className="min-h-[68px] w-[112px] rounded-xl border-2 border-[var(--brand)] bg-white px-3 py-2 text-center text-[1.4rem] font-black tabular-nums text-[var(--brand-dark)]"
+                            />
+                            <span className="text-[1.4rem] font-black text-[var(--ink)]">€</span>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    onDragOver={handleTrayDragOver}
+                    onDragLeave={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                        setIsDragOverTray(false);
+                      }
+                    }}
+                    onDrop={handleTrayDrop}
+                    className={`rounded-2xl border-2 p-4 transition sm:p-5 ${
+                      isDragOverTray
+                        ? 'border-dashed border-[var(--brand)] bg-[var(--brand-soft)] ring-4 ring-[var(--brand)]/20'
+                        : 'border-[#c9d3f8] bg-[#f8faff]'
+                    }`}
+                    aria-label="Κάθετη πρόσθεση χρημάτων πληρωμής"
+                  >
+                    <VerticalEuroHeader />
+
+                    <div className="divide-y divide-dashed divide-[#e2e8f0]">
+                      {selectedEntries.map((entry, idx) => {
+                        const amountCents = toCents(entry.denom);
+                        const eurosText = String(Math.floor(amountCents / 100));
+                        const centsText = String(amountCents % 100).padStart(2, '0');
+                        return (
+                          <VerticalEuroSlotRow
+                            key={entry.id}
+                            operator={idx > 0 ? '+' : undefined}
+                            label={
+                              <span className="truncate">
+                                {getDenominationSpeechLabel(entry.denom)}
+                              </span>
+                            }
+                            eurosText={eurosText}
+                            centsText={centsText}
+                            isFilled
+                            isDragOver={false}
+                            emptyAriaLabel=""
+                            filledAriaLabel={`${getDenominationSpeechLabel(entry.denom)} — πάτησε για αφαίρεση`}
+                            onClickSlot={() => removePieceFromPayment(entry.id)}
+                            onDragOverSlot={handleTrayDragOver}
+                            onDragLeaveSlot={() => {}}
+                            onDropSlot={handleTrayDrop}
+                          />
+                        );
+                      })}
+
+                      {!allPiecesPlaced && (
+                        <VerticalEuroSlotRow
+                          operator={selectedEntries.length > 0 ? '+' : undefined}
+                          label={
+                            <span className="text-[var(--muted)]">
+                              {selectedEntries.length === 0
+                                ? 'Σύρε ή πάτησε χρήματα'
+                                : 'Πρόσθεσε κι άλλο (προαιρετικό)'}
+                            </span>
+                          }
+                          isFilled={false}
+                          isDragOver={isDragOverTray}
+                          emptyAriaLabel="Σύρε εδώ νόμισμα ή χαρτονόμισμα από το πορτοφόλι"
+                          filledAriaLabel=""
+                          onClickSlot={() => {}}
+                          onDragOverSlot={handleTrayDragOver}
+                          onDragLeaveSlot={() => setIsDragOverTray(false)}
+                          onDropSlot={handleTrayDrop}
+                        />
+                      )}
+                    </div>
+
+                    <div className="my-1.5 border-t-[3px] border-[var(--ink)]" aria-hidden="true" />
+
+                    <VerticalEuroRow
+                      eurosId="paymentSumInput"
+                      operator="="
+                      isResult
+                      label={
+                        <span className="text-[1rem] font-black text-[var(--success)]">
+                          Σύνολο πληρωμής
+                        </span>
+                      }
+                      value={sumInput}
+                      onChange={(nextVal) => {
+                        setSumInput(nextVal);
+                        setFeedback(null);
+                      }}
+                      eurosAriaLabel="Σύνολο πληρωμής — Ευρώ"
+                      centsAriaLabel="Σύνολο πληρωμής — Λεπτά"
+                    />
+
+                    <p className="mt-2.5 mb-0 text-[0.8rem] font-semibold text-[var(--muted)]">
+                      Ξεκίνα προσθέτοντας πρώτα τα λεπτά (δεξιά) και μετά τα ευρώ (αριστερά). Αν δεν έχει λεπτά, άφησε το δεξί κουτάκι κενό ή γράψε 00.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleUndoMoney}
+                  disabled={history.length === 0}
+                  className="min-h-[48px] rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-4 py-2.5 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  ↶ Αναίρεση τελευταίου
+                </button>
+                <button
+                  type="button"
+                  onClick={handleClearMoney}
+                  className="min-h-[48px] rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-4 py-2.5 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0]"
+                >
+                  Καθάρισε τα χρήματα
+                </button>
+              </div>
+
+              <div className="mt-3.5">
+                <button
+                  type="button"
+                  onClick={handleCheckPayment}
+                  className="min-h-[50px] w-full rounded-xl bg-[var(--brand)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(66,99,235,0.2)] transition hover:bg-[var(--brand-dark)] sm:w-auto sm:min-w-[220px]"
+                >
+                  Πλήρωσα
+                </button>
+              </div>
+
+              <div
+                aria-live="polite"
+                className={`mt-3 flex min-h-[1.5em] items-center justify-between gap-2 font-extrabold ${
+                  feedback ? (feedback.good ? 'text-[var(--success)]' : 'text-[#c2410c]') : ''
+                }`}
+              >
+                <span>{feedback?.message ?? ''}</span>
+                {feedback?.message && <SpeakButton text={feedback.message} />}
+              </div>
+            </>
           )}
-
-          <div
-            aria-live="polite"
-            className={`mt-3 flex min-h-[1.5em] items-center justify-between gap-2 font-extrabold ${
-              feedback ? (feedback.good ? 'text-[var(--success)]' : 'text-[#c2410c]') : ''
-            }`}
-          >
-            <span>{feedback?.message ?? ''}</span>
-            {feedback?.message && <SpeakButton text={feedback.message} />}
-          </div>
         </div>
       </section>
     );

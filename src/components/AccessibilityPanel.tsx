@@ -117,6 +117,8 @@ interface AccessibilityPanelProps {
   showWalletTotal: boolean;
   onToggleShowWalletTotal: (show: boolean) => void;
   onResetSettings: () => void;
+  showBrandHeader?: boolean;
+  onRestartClick?: () => void;
 }
 
 export function AccessibilityPanel({
@@ -147,6 +149,8 @@ export function AccessibilityPanel({
   showWalletTotal,
   onToggleShowWalletTotal,
   onResetSettings,
+  showBrandHeader = false,
+  onRestartClick,
 }: AccessibilityPanelProps) {
   const [caregiverOpen, setCaregiverOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -196,6 +200,14 @@ export function AccessibilityPanel({
       className="surface-shadow rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-3 shadow-[0_10px_28px_rgba(29,41,64,0.06)] md:p-3.5"
       aria-label="Ρυθμίσεις εκπαιδευτικού και εκφώνηση"
     >
+      {showBrandHeader && (
+        <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
+          <span className="text-[0.98rem] font-black text-[var(--ink)]">
+            🛒 Το σουπερμάρκετ
+          </span>
+        </div>
+      )}
+
       <div className="flex flex-col gap-2">
         <button
           type="button"
@@ -223,6 +235,16 @@ export function AccessibilityPanel({
             ↗
           </span>
         </button>
+
+        {onRestartClick && (
+          <button
+            type="button"
+            onClick={onRestartClick}
+            className="flex min-h-[42px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[var(--line)] bg-[#f4f6fc] px-3 py-1.5 text-[0.86rem] font-black text-[var(--ink)] transition hover:bg-[#e8ecf7]"
+          >
+            ↻ Νέα αγορά
+          </button>
+        )}
       </div>
 
       <dialog
@@ -339,7 +361,7 @@ export function AccessibilityPanel({
                       : 'border-[var(--line)] bg-[#f8f9fd] text-[var(--ink)] hover:bg-[#eef1f8]'
                   }`}
                 >
-                  <span>Εμφάνιση συνόλου στο δεξί πορτοφόλι του μαθητή</span>
+                  <span>Εμφάνιση συνόλου στο πορτοφόλι του μαθητή</span>
                   <span className="shrink-0 text-[0.82rem] font-black">
                     {showWalletTotal ? '✓ Ναι' : 'Όχι (μετράει μόνος)'}
                   </span>
@@ -601,27 +623,29 @@ export function AccessibilityPanel({
                 {products.map((product) => {
                   const isEnabled = enabledProductIds.has(product.id);
                   return (
-                    <label
+                    <div
                       key={product.id}
-                      className="grid grid-cols-[22px_40px_minmax(0,1fr)_74px] items-center gap-2.5 rounded-xl border border-[var(--line)] bg-white px-3 py-2"
+                      className="grid grid-cols-[minmax(0,1fr)_74px] items-center gap-2.5 rounded-xl border border-[var(--line)] bg-white px-3 py-2"
                     >
-                      <input
-                        type="checkbox"
-                        checked={isEnabled}
-                        onChange={() => onToggleProductEnabled(product.id)}
-                        className="h-5 w-5 accent-[var(--brand)]"
-                      />
-                      <ProductIllustration
-                        id={product.id}
-                        name={product.name}
-                        image={product.image}
-                        size="thumb"
-                        tint={product.tint}
-                        borderTint={product.borderTint}
-                      />
-                      <span className="break-words text-[0.94rem] font-bold leading-snug text-[var(--ink)]">
-                        {product.name}
-                      </span>
+                      <label className="grid min-w-0 cursor-pointer grid-cols-[22px_40px_minmax(0,1fr)] items-center gap-2.5">
+                        <input
+                          type="checkbox"
+                          checked={isEnabled}
+                          onChange={() => onToggleProductEnabled(product.id)}
+                          className="h-5 w-5 accent-[var(--brand)]"
+                        />
+                        <ProductIllustration
+                          id={product.id}
+                          name={product.name}
+                          image={product.image}
+                          size="thumb"
+                          tint={product.tint}
+                          borderTint={product.borderTint}
+                        />
+                        <span className="break-words text-[0.94rem] font-bold leading-snug text-[var(--ink)]">
+                          {product.name}
+                        </span>
+                      </label>
                       <DecimalEuroInput
                         value={product.price}
                         min={0.1}
@@ -629,7 +653,7 @@ export function AccessibilityPanel({
                         onCommit={(nextPrice) => onProductPriceChange(product.id, nextPrice)}
                         className="min-h-[40px] w-full rounded-lg border border-[#c8d0e0] bg-white px-2 py-1 text-center text-[0.95rem] font-extrabold tabular-nums text-[var(--ink)]"
                       />
-                    </label>
+                    </div>
                   );
                 })}
               </div>

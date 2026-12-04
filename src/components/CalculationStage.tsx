@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useState, type DragEvent } from 'react';
+import { forwardRef, useEffect, useRef, useState, type DragEvent } from 'react';
 import {
   formatEuro,
   formatRepeatedAddition,
@@ -34,6 +34,7 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
     const expandedItems = allProducts.flatMap((product) =>
       Array.from({ length: basket[product.name] || 0 }, () => product)
     );
+    const needsCalculation = expandedItems.length > 1;
 
     const [selectedOperation, setSelectedOperation] = useState<Operation>(null);
     const [placedSlots, setPlacedSlots] = useState<Array<number | null>>(() =>
@@ -48,12 +49,28 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
     const [hintShownText, setHintShownText] = useState('');
     const [layoutMode, setLayoutMode] = useState<ArithmeticLayoutMode>('horizontal');
     const [solved, setSolved] = useState(false);
+    const autoAdvanceTimerRef = useRef<number | null>(null);
+
+    const clearAutoAdvance = () => {
+      if (autoAdvanceTimerRef.current !== null) {
+        window.clearTimeout(autoAdvanceTimerRef.current);
+        autoAdvanceTimerRef.current = null;
+      }
+    };
+
+    useEffect(() => clearAutoAdvance, []);
 
     useEffect(() => {
+      clearAutoAdvance();
+      setSelectedOperation(null);
       setPlacedSlots(expandedItems.map(() => null));
       setDraggedSourceIdx(null);
       setDragOverSlotIdx(null);
       setAnswerValue('');
+      setFeedback(null);
+      setHintVisible(false);
+      setHintIndex(0);
+      setHintShownText('');
       setSolved(false);
     }, [expandedItems.length, total]);
 
@@ -202,12 +219,17 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
         return;
       }
 
+      clearAutoAdvance();
       resetHints();
       setFeedback({
-        message: 'Σωστά! Υπολόγισες το συνολικό κόστος.',
+        message: 'Σωστά! Προχωράμε στην πληρωμή...',
         good: true,
       });
       setSolved(true);
+      autoAdvanceTimerRef.current = window.setTimeout(() => {
+        autoAdvanceTimerRef.current = null;
+        onContinueToPayment();
+      }, 1100);
     };
 
     const placedSet = new Set(placedSlots.filter((idx): idx is number => idx !== null));
@@ -220,17 +242,24 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
             <h2
               ref={headingRef}
               tabIndex={-1}
-              className="mb-1 text-[clamp(1.65rem,3.2vw,2.35rem)] font-black tracking-[-0.035em] [text-wrap:balance]"
+              className={`${
+                needsCalculation ? 'mb-1' : 'mb-0'
+              } text-[clamp(1.65rem,3.2vw,2.35rem)] font-black tracking-[-0.035em] [text-wrap:balance]`}
             >
               2. Υπολόγισε πόσο κοστίζουν όλα
             </h2>
-            <p className="m-0 font-semibold text-[var(--muted)]">
-              Πρόσθεσε τις τιμές των προϊόντων για να βρεις το συνολικό κόστος.
-            </p>
+            {needsCalculation && (
+              <p className="m-0 font-semibold text-[var(--muted)]">
+                Πρόσθεσε τις τιμές των προϊόντων για να βρεις το συνολικό κόστος.
+              </p>
+            )}
           </div>
           <button
             type="button"
-            onClick={onBackToShop}
+            onClick={() => {
+              clearAutoAdvance();
+              onBackToShop();
+            }}
             aria-label="Επιστροφή στις αγορές χωρίς να χαθεί το καλάθι"
             className="min-h-[46px] w-full shrink-0 whitespace-nowrap rounded-xl border border-[var(--line)] bg-[#f8faff] px-4 py-2 text-[0.94rem] font-black text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.05)] transition hover:border-[var(--brand)]/40 hover:bg-[var(--brand-soft)] sm:w-auto"
           >
@@ -269,31 +298,33 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
             })}
           </div>
 
-          <details className="mb-5 rounded-xl border border-[#ddd6fe] bg-[#f7f5ff] px-4 py-3">
-            <summary className="cursor-pointer font-black text-[var(--brand-dark)]">
-              Δες ένα παράδειγμα
-            </summary>
-            <p className="mt-2 text-[0.96rem] leading-snug text-[var(--ink)]">
-              {expandedItems.some((p) => toCents(p.price) % 100 !== 0) ? (
-                <>
-                  Αν ένα προϊόν κοστίζει 2,50 € και ένα άλλο 1,20 €, προσθέτουμε:{' '}
-                  <strong>2,50 € + 1,20 € = 3,70 €</strong>.
-                </>
-              ) : (
-                <>
-                  Αν ένα προϊόν κοστίζει 3 € και ένα άλλο 1 €, προσθέτουμε:{' '}
-                  <strong>3 € + 1 € = 4 €</strong>.
-                </>
-              )}
-            </p>
-          </details>
+          {needsCalculation ? (
+            <>
+              <details className="mb-5 rounded-xl border border-[#ddd6fe] bg-[#f7f5ff] px-4 py-3">
+                <summary className="cursor-pointer font-black text-[var(--brand-dark)]">
+                  Δες ένα παράδειγμα
+                </summary>
+                <p className="mt-2 text-[0.96rem] leading-snug text-[var(--ink)]">
+                  {expandedItems.some((p) => toCents(p.price) % 100 !== 0) ? (
+                    <>
+                      Αν ένα προϊόν κοστίζει 2,50 € και ένα άλλο 1,20 €, προσθέτουμε:{' '}
+                      <strong>2,50 € + 1,20 € = 3,70 €</strong>.
+                    </>
+                  ) : (
+                    <>
+                      Αν ένα προϊόν κοστίζει 3 € και ένα άλλο 1 €, προσθέτουμε:{' '}
+                      <strong>3 € + 1 € = 4 €</strong>.
+                    </>
+                  )}
+                </p>
+              </details>
 
-          <MathVisualAid
-            mode="add"
-            items={expandedItems.map((p) => ({ name: p.name, price: p.price }))}
-          />
+              <MathVisualAid
+                mode="add"
+                items={expandedItems.map((p) => ({ name: p.name, price: p.price }))}
+              />
 
-          <h3 className="mb-3 text-[1.15rem] font-black">Ποια πράξη χρειάζεται;</h3>
+              <h3 className="mb-3 text-[1.15rem] font-black">Ποια πράξη χρειάζεται;</h3>
           <div className="mb-5 flex gap-3">
             <button
               type="button"
@@ -617,7 +648,10 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
             {solved && (
               <button
                 type="button"
-                onClick={onContinueToPayment}
+                onClick={() => {
+                  clearAutoAdvance();
+                  onContinueToPayment();
+                }}
                 className="min-h-[48px] rounded-xl bg-[var(--success)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(21,128,61,0.2)] transition hover:bg-[#166534]"
               >
                 Συνέχεια στην πληρωμή
@@ -635,26 +669,46 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
             {feedback?.message && <SpeakButton text={feedback.message} />}
           </div>
 
-          {hintVisible && (
-            <div className="mt-2">
-              <button
-                type="button"
-                onClick={handleShowNextHint}
-                disabled={hintIndex >= HINTS.total.length}
-                className="min-h-[46px] rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-4 py-2 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Χρειάζομαι βοήθεια
-              </button>
-              {hintShownText && (
-                <div
-                  aria-live="polite"
-                  className="mt-2.5 flex items-start justify-between gap-2 rounded-lg border border-[var(--warn-border)] bg-[var(--warn-bg)] px-3.5 py-2.5 font-extrabold text-[var(--warn-text)]"
-                >
-                  <span>{hintShownText}</span>
-                  <SpeakButton text={hintShownText} />
+              {hintVisible && (
+                <div className="mt-2">
+                  <button
+                    type="button"
+                    onClick={handleShowNextHint}
+                    disabled={hintIndex >= HINTS.total.length}
+                    className="min-h-[46px] rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-4 py-2 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Χρειάζομαι βοήθεια
+                  </button>
+                  {hintShownText && (
+                    <div
+                      aria-live="polite"
+                      className="mt-2.5 flex items-start justify-between gap-2 rounded-lg border border-[var(--warn-border)] bg-[var(--warn-bg)] px-3.5 py-2.5 font-extrabold text-[var(--warn-text)]"
+                    >
+                      <span>{hintShownText}</span>
+                      <SpeakButton text={hintShownText} />
+                    </div>
+                  )}
                 </div>
               )}
-            </div>
+            </>
+          ) : (
+            <>
+              <div className="mb-5 rounded-2xl border border-[#c9d3f8] bg-[#f7f9ff] px-4 py-4">
+                <p className="m-0 text-[1.1rem] font-black text-[var(--brand-dark)]">
+                  Συνολικό κόστος: {formatEuro(total)}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={onContinueToPayment}
+                  className="min-h-[48px] rounded-xl bg-[var(--success)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(21,128,61,0.2)] transition hover:bg-[#166534]"
+                >
+                  Συνέχεια στην πληρωμή
+                </button>
+              </div>
+            </>
           )}
         </div>
       </section>
