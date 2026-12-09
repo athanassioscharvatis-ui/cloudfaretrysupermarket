@@ -3,11 +3,122 @@ import type {
   CentDenomination,
   Denomination,
   Product,
+  ProductCategoryId,
+  ProductCategoryMeta,
   WalletCounts,
 } from '../types/supermarket';
-import yogurtImg from '../assets/images/product_yogurt_1796197960972.jpg';
+import yogurtImg from '../assets/images/product_yogurt_v2_1796632774286.jpg';
 import deodorantImg from '../assets/images/product_deodorant_1796197961100.jpg';
+import applesImg from '../assets/images/product_apples_1796631960686.jpg';
+import bananasImg from '../assets/images/product_bananas_1796631951770.jpg';
+import orangesImg from '../assets/images/product_oranges_1796631951495.jpg';
+import tomatoesImg from '../assets/images/product_tomatoes_1796631951474.jpg';
+import potatoesImg from '../assets/images/product_potatoes_1796631952323.jpg';
+import cucumbersImg from '../assets/images/product_cucumbers_1796631952644.jpg';
+import eggsImg from '../assets/images/product_eggs_1796631952257.jpg';
+import butterImg from '../assets/images/product_butter_v2_1796633220547.jpg';
+import chocolateImg from '../assets/images/product_chocolate_1796631987981.jpg';
+import croissantImg from '../assets/images/product_croissant_1796631988338.jpg';
+import jamImg from '../assets/images/product_jam_1796631989136.jpg';
+import waterImg from '../assets/images/product_water_1796631988744.jpg';
+import cocaColaImg from '../assets/images/product_coca_cola_1796632761793.jpg';
+import riceImg from '../assets/images/product_rice_1796631989687.jpg';
+import tomatoSauceImg from '../assets/images/product_tomato_sauce_1796631989769.jpg';
+import chickenImg from '../assets/images/product_chicken_1796632001816.jpg';
+import shampooImg from '../assets/images/product_shampoo_v2_1796632761955.jpg';
+import showerGelImg from '../assets/images/product_shower_gel_v2_1796632762363.jpg';
+import toothpasteImg from '../assets/images/product_toothpaste_1796632002834.jpg';
+import toiletPaperImg from '../assets/images/product_toilet_paper_1796632003456.jpg';
+import padsImg from '../assets/images/product_pads_1796197961688.jpg';
+import napkinsImg from '../assets/images/product_napkins_1796632002998.jpg';
+import toothbrushImg from '../assets/images/product_toothbrush_1796632003518.jpg';
+import carrotsImg from '../assets/images/product_carrots_1796633379201.jpg';
+import lettuceImg from '../assets/images/product_lettuce_1796633379387.jpg';
+import lemonsImg from '../assets/images/product_lemons_1796633380322.jpg';
+import fetaImg from '../assets/images/product_feta_1796633379605.jpg';
+import chocolateMilkImg from '../assets/images/product_chocolate_milk_1796633381111.jpg';
+import cheesePieImg from '../assets/images/product_cheese_pie_1796633379484.jpg';
+import rusksImg from '../assets/images/product_rusks_1796633393978.jpg';
+import mincedMeatImg from '../assets/images/product_minced_meat_1796633394473.jpg';
+import lentilsImg from '../assets/images/product_lentils_1796633394711.jpg';
+import tunaImg from '../assets/images/product_tuna_1796633394798.jpg';
+import flourImg from '../assets/images/product_flour_1796633395500.jpg';
+import sugarImg from '../assets/images/product_sugar_1796633396469.jpg';
+import teaImg from '../assets/images/product_tea_1796633407221.jpg';
+import orangeadeImg from '../assets/images/product_orangeade_1796633408715.jpg';
+import handSoapImg from '../assets/images/product_hand_soap_1796633409829.jpg';
+import kitchenPaperImg from '../assets/images/product_kitchen_paper_1796633409527.jpg';
+import dishSoapImg from '../assets/images/product_dish_soap_1796633409224.jpg';
+import laundryDetergentImg from '../assets/images/product_laundry_detergent_1796633410943.jpg';
 
+export const CATEGORY_ICON_OPTIONS = [
+  '🧺',
+  '🍫',
+  '❄️',
+  '🥩',
+  '🥖',
+  '🧻',
+  '🐾',
+  '🎁',
+  '✏️',
+  '📦',
+] as const;
+
+export const PRODUCT_CATEGORIES: ProductCategoryMeta[] = [
+  { id: 'produce', label: 'Φρούτα & Λαχανικά', icon: '🍎' },
+  { id: 'dairy', label: 'Γαλακτοκομικά & Αυγά', icon: '🧀' },
+  { id: 'bakery_breakfast', label: 'Αρτοποιείο & Πρωινό', icon: '🥐' },
+  { id: 'pantry', label: 'Τρόφιμα & Μαγειρική', icon: '🍝' },
+  { id: 'beverages', label: 'Ποτά & Ροφήματα', icon: '🥤' },
+  { id: 'hygiene', label: 'Είδη Υγιεινής & Σπιτιού', icon: '🧼' },
+  { id: 'other', label: 'Άλλα προϊόντα', icon: '🛒' },
+];
+
+export const BUILTIN_CATEGORY_ID_SET = new Set<string>(PRODUCT_CATEGORIES.map((c) => c.id));
+
+export const VALID_PRODUCT_CATEGORY_IDS: readonly ProductCategoryId[] = PRODUCT_CATEGORIES.map(
+  (c) => c.id
+);
+
+export function mergeProductCategories(
+  customCategories: ProductCategoryMeta[]
+): ProductCategoryMeta[] {
+  const baseBeforeOther = PRODUCT_CATEGORIES.filter((c) => c.id !== 'other');
+  const otherCategory = PRODUCT_CATEGORIES.find((c) => c.id === 'other') ?? {
+    id: 'other',
+    label: 'Άλλα προϊόντα',
+    icon: '🛒',
+  };
+
+  const seen = new Set<string>(PRODUCT_CATEGORIES.map((c) => c.id));
+  const mergedCustom: ProductCategoryMeta[] = [];
+
+  for (const cat of customCategories) {
+    if (!cat || typeof cat.id !== 'string' || seen.has(cat.id)) continue;
+    seen.add(cat.id);
+    mergedCustom.push({ ...cat, isCustom: true });
+  }
+
+  return [...baseBeforeOther, ...mergedCustom, otherCategory];
+}
+
+export function isValidProductCategory(
+  value: unknown,
+  categories: readonly ProductCategoryMeta[] = PRODUCT_CATEGORIES
+): value is ProductCategoryId {
+  return typeof value === 'string' && categories.some((c) => c.id === value);
+}
+
+export function getCategoryMeta(
+  category?: ProductCategoryId,
+  categories: readonly ProductCategoryMeta[] = PRODUCT_CATEGORIES
+): ProductCategoryMeta {
+  return (
+    categories.find((c) => c.id === category) ??
+    categories.find((c) => c.id === 'other') ??
+    PRODUCT_CATEGORIES[PRODUCT_CATEGORIES.length - 1]
+  );
+}
 
 export const INITIAL_PRODUCTS: Product[] = [
   {
@@ -17,6 +128,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=320&q=80',
     tint: '#fef3c7',
     borderTint: '#fde68a',
+    category: 'bakery_breakfast',
   },
   {
     id: 'milk',
@@ -25,6 +137,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     image: 'https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=320&q=80',
     tint: '#e0f2fe',
     borderTint: '#bae6fd',
+    category: 'dairy',
   },
   {
     id: 'juice',
@@ -33,6 +146,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     image: 'https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?auto=format&fit=crop&w=320&q=80',
     tint: '#ffedd5',
     borderTint: '#fed7aa',
+    category: 'beverages',
   },
   {
     id: 'pasta',
@@ -41,6 +155,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     image: 'https://images.unsplash.com/photo-1551462147-ff29053bfc14?auto=format&fit=crop&w=320&q=80',
     tint: '#fef9c3',
     borderTint: '#fef08a',
+    category: 'pantry',
   },
   {
     id: 'cheese',
@@ -49,6 +164,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     image: 'https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?auto=format&fit=crop&w=320&q=80',
     tint: '#fef3c7',
     borderTint: '#fcd34d',
+    category: 'dairy',
   },
   {
     id: 'cereal',
@@ -57,6 +173,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     image: 'https://images.unsplash.com/photo-1521483451569-e33803c0330c?auto=format&fit=crop&w=320&q=80',
     tint: '#ffedd5',
     borderTint: '#fdba74',
+    category: 'bakery_breakfast',
   },
   {
     id: 'cookies',
@@ -65,6 +182,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     image: 'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=320&q=80',
     tint: '#fae8d8',
     borderTint: '#e7c6a9',
+    category: 'bakery_breakfast',
   },
   {
     id: 'coffee',
@@ -73,6 +191,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     image: 'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=320&q=80',
     tint: '#ede0d4',
     borderTint: '#ddb892',
+    category: 'beverages',
   },
   {
     id: 'honey',
@@ -81,6 +200,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     image: 'https://images.unsplash.com/photo-1558642452-9d2a7deb7f62?auto=format&fit=crop&w=320&q=80',
     tint: '#fef08a',
     borderTint: '#facc15',
+    category: 'bakery_breakfast',
   },
   {
     id: 'olive_oil',
@@ -89,6 +209,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     image: 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=320&q=80',
     tint: '#ecfccb',
     borderTint: '#bef264',
+    category: 'pantry',
   },
   {
     id: 'yogurt',
@@ -97,6 +218,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     image: yogurtImg,
     tint: '#f1f5f9',
     borderTint: '#cbd5e1',
+    category: 'dairy',
   },
   {
     id: 'deodorant',
@@ -105,8 +227,377 @@ export const INITIAL_PRODUCTS: Product[] = [
     image: deodorantImg,
     tint: '#e0f2fe',
     borderTint: '#7dd3fc',
+    category: 'hygiene',
   },
-  
+  {
+    id: 'apples',
+    name: 'Μήλα',
+    price: 2,
+    image: applesImg,
+    tint: '#fee2e2',
+    borderTint: '#fca5a5',
+    category: 'produce',
+  },
+  {
+    id: 'bananas',
+    name: 'Μπανάνες',
+    price: 2,
+    image: bananasImg,
+    tint: '#fef9c3',
+    borderTint: '#fde047',
+    category: 'produce',
+  },
+  {
+    id: 'oranges',
+    name: 'Πορτοκάλια',
+    price: 2,
+    image: orangesImg,
+    tint: '#ffedd5',
+    borderTint: '#fdba74',
+    category: 'produce',
+  },
+  {
+    id: 'tomatoes',
+    name: 'Ντομάτες',
+    price: 2,
+    image: tomatoesImg,
+    tint: '#ffe4e6',
+    borderTint: '#fda4af',
+    category: 'produce',
+  },
+  {
+    id: 'potatoes',
+    name: 'Πατάτες',
+    price: 3,
+    image: potatoesImg,
+    tint: '#fef3c7',
+    borderTint: '#fcd34d',
+    category: 'produce',
+  },
+  {
+    id: 'cucumbers',
+    name: 'Αγγούρια',
+    price: 1,
+    image: cucumbersImg,
+    tint: '#dcfce7',
+    borderTint: '#86efac',
+    category: 'produce',
+  },
+  {
+    id: 'eggs',
+    name: 'Αυγά',
+    price: 3,
+    image: eggsImg,
+    tint: '#fef3c7',
+    borderTint: '#fde68a',
+    category: 'dairy',
+  },
+  {
+    id: 'butter',
+    name: 'Βούτυρο',
+    price: 3,
+    image: butterImg,
+    tint: '#fef9c3',
+    borderTint: '#fde047',
+    category: 'dairy',
+  },
+  {
+    id: 'chocolate',
+    name: 'Σοκολάτα',
+    price: 2,
+    image: chocolateImg,
+    tint: '#ede0d4',
+    borderTint: '#d6bfa9',
+    category: 'bakery_breakfast',
+  },
+  {
+    id: 'croissant',
+    name: 'Κρουασάν',
+    price: 1,
+    image: croissantImg,
+    tint: '#ffedd5',
+    borderTint: '#fed7aa',
+    category: 'bakery_breakfast',
+  },
+  {
+    id: 'jam',
+    name: 'Μαρμελάδα',
+    price: 3,
+    image: jamImg,
+    tint: '#ffe4e6',
+    borderTint: '#fda4af',
+    category: 'bakery_breakfast',
+  },
+  {
+    id: 'water',
+    name: 'Νερό',
+    price: 1,
+    image: waterImg,
+    tint: '#e0f2fe',
+    borderTint: '#bae6fd',
+    category: 'beverages',
+  },
+  {
+    id: 'coca_cola',
+    name: 'Κόκα Κόλα',
+    price: 2,
+    image: cocaColaImg,
+    tint: '#fee2e2',
+    borderTint: '#fca5a5',
+    category: 'beverages',
+  },
+  {
+    id: 'rice',
+    name: 'Ρύζι',
+    price: 2,
+    image: riceImg,
+    tint: '#f8fafc',
+    borderTint: '#cbd5e1',
+    category: 'pantry',
+  },
+  {
+    id: 'tomato_sauce',
+    name: 'Σάλτσα ντομάτας',
+    price: 2,
+    image: tomatoSauceImg,
+    tint: '#fee2e2',
+    borderTint: '#fca5a5',
+    category: 'pantry',
+  },
+  {
+    id: 'chicken',
+    name: 'Κοτόπουλο',
+    price: 6,
+    image: chickenImg,
+    tint: '#ffedd5',
+    borderTint: '#fed7aa',
+    category: 'pantry',
+  },
+  {
+    id: 'shampoo',
+    name: 'Σαμπουάν',
+    price: 4,
+    image: shampooImg,
+    tint: '#ccfbf1',
+    borderTint: '#5eead4',
+    category: 'hygiene',
+  },
+  {
+    id: 'shower_gel',
+    name: 'Αφρόλουτρο',
+    price: 4,
+    image: showerGelImg,
+    tint: '#cffafe',
+    borderTint: '#67e8f9',
+    category: 'hygiene',
+  },
+  {
+    id: 'toothpaste',
+    name: 'Οδοντόκρεμα',
+    price: 2,
+    image: toothpasteImg,
+    tint: '#cffafe',
+    borderTint: '#67e8f9',
+    category: 'hygiene',
+  },
+  {
+    id: 'toilet_paper',
+    name: 'Χαρτί υγείας',
+    price: 4,
+    image: toiletPaperImg,
+    tint: '#f1f5f9',
+    borderTint: '#cbd5e1',
+    category: 'hygiene',
+  },
+  {
+    id: 'pads',
+    name: 'Σερβιέτες',
+    price: 3,
+    image: padsImg,
+    tint: '#fce7f3',
+    borderTint: '#f9a8d4',
+    category: 'hygiene',
+  },
+  {
+    id: 'napkins',
+    name: 'Χαρτοπετσέτες',
+    price: 2,
+    image: napkinsImg,
+    tint: '#f1f5f9',
+    borderTint: '#cbd5e1',
+    category: 'hygiene',
+  },
+  {
+    id: 'toothbrush',
+    name: 'Οδοντόβουρτσα',
+    price: 2,
+    image: toothbrushImg,
+    tint: '#e0f2fe',
+    borderTint: '#7dd3fc',
+    category: 'hygiene',
+  },
+  {
+    id: 'carrots',
+    name: 'Καρότα',
+    price: 2,
+    image: carrotsImg,
+    tint: '#ffedd5',
+    borderTint: '#fdba74',
+    category: 'produce',
+  },
+  {
+    id: 'lettuce',
+    name: 'Μαρούλι',
+    price: 1,
+    image: lettuceImg,
+    tint: '#dcfce7',
+    borderTint: '#86efac',
+    category: 'produce',
+  },
+  {
+    id: 'lemons',
+    name: 'Λεμόνια',
+    price: 2,
+    image: lemonsImg,
+    tint: '#fef9c3',
+    borderTint: '#fde047',
+    category: 'produce',
+  },
+  {
+    id: 'feta',
+    name: 'Φέτα',
+    price: 5,
+    image: fetaImg,
+    tint: '#e0f2fe',
+    borderTint: '#bae6fd',
+    category: 'dairy',
+  },
+  {
+    id: 'chocolate_milk',
+    name: 'Σοκολατούχο γάλα',
+    price: 2,
+    image: chocolateMilkImg,
+    tint: '#ede0d4',
+    borderTint: '#d6bfa9',
+    category: 'dairy',
+  },
+  {
+    id: 'cheese_pie',
+    name: 'Τυρόπιτα',
+    price: 2,
+    image: cheesePieImg,
+    tint: '#fef3c7',
+    borderTint: '#fcd34d',
+    category: 'bakery_breakfast',
+  },
+  {
+    id: 'rusks',
+    name: 'Φρυγανιές',
+    price: 2,
+    image: rusksImg,
+    tint: '#fae8d8',
+    borderTint: '#e7c6a9',
+    category: 'bakery_breakfast',
+  },
+  {
+    id: 'minced_meat',
+    name: 'Κιμάς',
+    price: 7,
+    image: mincedMeatImg,
+    tint: '#fee2e2',
+    borderTint: '#fca5a5',
+    category: 'pantry',
+  },
+  {
+    id: 'lentils',
+    name: 'Φακές',
+    price: 2,
+    image: lentilsImg,
+    tint: '#ede0d4',
+    borderTint: '#d6bfa9',
+    category: 'pantry',
+  },
+  {
+    id: 'tuna',
+    name: 'Τόνος κονσέρβα',
+    price: 3,
+    image: tunaImg,
+    tint: '#e0f2fe',
+    borderTint: '#93c5fd',
+    category: 'pantry',
+  },
+  {
+    id: 'flour',
+    name: 'Αλεύρι',
+    price: 2,
+    image: flourImg,
+    tint: '#f1f5f9',
+    borderTint: '#cbd5e1',
+    category: 'pantry',
+  },
+  {
+    id: 'sugar',
+    name: 'Ζάχαρη',
+    price: 2,
+    image: sugarImg,
+    tint: '#e0f2fe',
+    borderTint: '#bae6fd',
+    category: 'pantry',
+  },
+  {
+    id: 'tea',
+    name: 'Τσάι',
+    price: 3,
+    image: teaImg,
+    tint: '#ecfccb',
+    borderTint: '#bef264',
+    category: 'beverages',
+  },
+  {
+    id: 'orangeade',
+    name: 'Πορτοκαλάδα',
+    price: 2,
+    image: orangeadeImg,
+    tint: '#ffedd5',
+    borderTint: '#fdba74',
+    category: 'beverages',
+  },
+  {
+    id: 'hand_soap',
+    name: 'Κρεμοσάπουνο',
+    price: 2,
+    image: handSoapImg,
+    tint: '#fef9c3',
+    borderTint: '#fde68a',
+    category: 'hygiene',
+  },
+  {
+    id: 'kitchen_paper',
+    name: 'Χαρτί κουζίνας',
+    price: 3,
+    image: kitchenPaperImg,
+    tint: '#f1f5f9',
+    borderTint: '#cbd5e1',
+    category: 'hygiene',
+  },
+  {
+    id: 'dish_soap',
+    name: 'Υγρό πιάτων',
+    price: 2,
+    image: dishSoapImg,
+    tint: '#dcfce7',
+    borderTint: '#86efac',
+    category: 'hygiene',
+  },
+  {
+    id: 'laundry_detergent',
+    name: 'Απορρυπαντικό',
+    price: 8,
+    image: laundryDetergentImg,
+    tint: '#dbeafe',
+    borderTint: '#93c5fd',
+    category: 'hygiene',
+  },
 ];
 
 export const CENT_DENOMINATIONS: CentDenomination[] = [0.1, 0.2, 0.5];
@@ -172,7 +663,7 @@ export function getDenominationSpeechLabel(denom: Denomination): string {
 
 export function parseEuroInput(raw: string): number | null {
   const normalized = raw.trim().replace(',', '.');
-  if (!/^\d+([.]\d{1,2})?$/.test(normalized)) {
+  if (!/^(?:\d+(?:[.]\d{1,2})?|[.]\d{1,2})$/.test(normalized)) {
     return null;
   }
   const value = Number(normalized);

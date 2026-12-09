@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ProductId } from '../types/supermarket';
 
 interface ProductIllustrationProps {
@@ -11,6 +11,22 @@ interface ProductIllustrationProps {
   quantityBadge?: number;
 }
 
+const BUILTIN_IDS = new Set([
+  'bread',
+  'milk',
+  'juice',
+  'pasta',
+  'cheese',
+  'cereal',
+  'cookies',
+  'coffee',
+  'honey',
+  'olive_oil',
+  'yogurt',
+  'deodorant',
+  'pads',
+]);
+
 export function ProductIllustration({
   id,
   name,
@@ -22,9 +38,13 @@ export function ProductIllustration({
 }: ProductIllustrationProps) {
   const [imgFailed, setImgFailed] = useState(false);
 
+  useEffect(() => {
+    setImgFailed(false);
+  }, [image]);
+
   const dims =
     size === 'card'
-      ? 'h-[96px] w-[96px] sm:h-[104px] sm:w-[104px] rounded-[16px] p-1'
+      ? 'h-[88px] w-[88px] sm:h-[96px] sm:w-[96px] rounded-[16px] p-1'
       : 'h-10 w-10 rounded-[10px] p-0.5';
 
   const innerRadius = size === 'card' ? 'rounded-[12px]' : 'rounded-[7px]';
@@ -201,6 +221,33 @@ export function ProductIllustration({
                 <rect x="15" y="16" width="34" height="36" rx="5" fill="#fbcfe8" stroke="#be185d" strokeWidth="2.5" />
                 <rect x="21" y="23" width="22" height="22" rx="4" fill="#ffffff" stroke="#f472b6" strokeWidth="1.8" />
                 <path d="M32 27v14M26 34h12" stroke="#db2777" strokeWidth="2.2" strokeLinecap="round" />
+              </g>
+            )}
+            {!BUILTIN_IDS.has(id) && (
+              <g>
+                <path
+                  d="M17 24h30l-3 28a3 3 0 0 1-3 2.5H23a3 3 0 0 1-3-2.5L17 24z"
+                  fill="#ffffff"
+                  stroke="#4263eb"
+                  strokeWidth="2.5"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M24 24v-4a8 8 0 0 1 16 0v4"
+                  fill="none"
+                  stroke="#364fc7"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                />
+                <circle cx="32" cy="39" r="6" fill="#edf2ff" stroke="#4263eb" strokeWidth="2" />
+                <path
+                  d="M29.5 39l1.8 1.8 3.5-3.6"
+                  fill="none"
+                  stroke="#15803d"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
               </g>
             )}
           </svg>

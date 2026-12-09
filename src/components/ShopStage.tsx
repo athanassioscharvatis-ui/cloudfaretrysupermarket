@@ -1,21 +1,33 @@
-import { forwardRef, useEffect, useRef, useState } from 'react';
-import { formatEuro, formatRepeatedAddition, toCents } from '../data/products';
-import type { BasketAction, Product } from '../types/supermarket';
+import { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  formatEuro,
+  formatRepeatedAddition,
+  PRODUCT_CATEGORIES,
+  toCents,
+} from '../data/products';
+import type {
+  BasketAction,
+  Product,
+  ProductCategoryId,
+  ProductCategoryMeta,
+} from '../types/supermarket';
 import { ProductIllustration } from './ProductIllustration';
 import { SpeakButton } from './SpeakButton';
 
 interface ShopStageProps {
   visibleProducts: Product[];
   allProducts: Product[];
+  categories?: ProductCategoryMeta[];
   basket: Record<string, number>;
   basketHistory: BasketAction[];
   basketTotal: number;
+  walletTotal: number;
   activeBudget: number | null;
   shoppingListEnabled: boolean;
   shoppingList: Record<string, number>;
-  onAddProduct: (name: string) => void;
-  onChangeQuantity: (name: string, delta: number) => void;
-  onRemoveProduct: (name: string) => void;
+  onAddProduct: (productId: string) => void;
+  onChangeQuantity: (productId: string, delta: number) => void;
+  onRemoveProduct: (productId: string) => void;
   onUndoProduct: () => void;
   onProceedToCalculation: () => void;
 }
@@ -24,9 +36,11 @@ export const ShopStage = forwardRef<HTMLHeadingElement, ShopStageProps>(function
   {
     visibleProducts,
     allProducts,
+    categories = PRODUCT_CATEGORIES,
     basket,
     basketHistory,
     basketTotal,
+    walletTotal,
     activeBudget,
     shoppingListEnabled,
     shoppingList,
@@ -39,13 +53,47 @@ export const ShopStage = forwardRef<HTMLHeadingElement, ShopStageProps>(function
   headingRef
 ) {
   const [proceedError, setProceedError] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<'all' | ProductCategoryId>('all');
   const [budgetModalOpen, setBudgetModalOpen] = useState(false);
   const budgetDialogRef = useRef<HTMLDialogElement>(null);
   const prevBasketCentsRef = useRef(toCents(basketTotal));
 
+  const validCategoryIds = useMemo(
+    () => new Set(categories.map((category) => category.id)),
+    [categories]
+  );
+
+  const categorySections = useMemo(() => {
+    return categories
+      .map((category) => ({
+        category,
+        items: visibleProducts.filter((p) => {
+          const resolved = p.category && validCategoryIds.has(p.category) ? p.category : 'other';
+          return resolved === category.id;
+        }),
+      }))
+      .filter((section) => section.items.length > 0);
+  }, [categories, validCategoryIds, visibleProducts]);
+
+  useEffect(() => {
+    if (
+      selectedCategory !== 'all' &&
+      !categorySections.some((section) => section.category.id === selectedCategory)
+    ) {
+      setSelectedCategory('all');
+    }
+  }, [selectedCategory, categorySections]);
+
+  const displayedSections = useMemo(() => {
+    if (selectedCategory === 'all') return categorySections;
+    return categorySections.filter((section) => section.category.id === selectedCategory);
+  }, [categorySections, selectedCategory]);
+
+  const isWalletEmpty = toCents(walletTotal) <= 0;
+
   useEffect(() => {
     setProceedError('');
-  }, [basket, shoppingList, shoppingListEnabled, activeBudget]);
+  }, [basket, shoppingList, shoppingListEnabled, activeBudget, walletTotal]);
 
   useEffect(() => {
     const currentCents = toCents(basketTotal);
@@ -53,13 +101,14 @@ export const ShopStage = forwardRef<HTMLHeadingElement, ShopStageProps>(function
     prevBasketCentsRef.current = currentCents;
 
     if (
+      !isWalletEmpty &&
       activeBudget !== null &&
       currentCents > toCents(activeBudget) &&
       currentCents > prevCents
     ) {
       setBudgetModalOpen(true);
     }
-  }, [basketTotal, activeBudget]);
+  }, [basketTotal, activeBudget, isWalletEmpty]);
 
   useEffect(() => {
     const dialog = budgetDialogRef.current;
@@ -74,18 +123,25 @@ export const ShopStage = forwardRef<HTMLHeadingElement, ShopStageProps>(function
     }
   }, [budgetModalOpen]);
 
-  const chosenProducts = allProducts.filter((p) => (basket[p.name] || 0) > 0);
+  const chosenProducts = allProducts.filter((p) => (basket[p.id] || 0) > 0);
   const totalItems = Object.values(basket).reduce((sum, count) => sum + count, 0);
   const isOverBudget = activeBudget !== null && toCents(basketTotal) > toCents(activeBudget);
 
-  const listProducts = allProducts.filter((p) => (shoppingList[p.id] || 0) > 0);
+  const listProducts = visibleProducts.filter((p) => (shoppingList[p.id] || 0) > 0);
   const hasActiveList = shoppingListEnabled && listProducts.length > 0;
   const listComplete =
     hasActiveList &&
-    listProducts.every((p) => (basket[p.name] || 0) === (shoppingList[p.id] || 0)) &&
+    listProducts.every((p) => (basket[p.id] || 0) === (shoppingList[p.id] || 0)) &&
     chosenProducts.every((p) => (shoppingList[p.id] || 0) > 0);
 
   const handleProceed = () => {
+    if (isWalletEmpty) {
+      setProceedError(
+        'Το πορτοφόλι είναι άδειο (0 €). Πρόσθεσε χρήματα από το «Προσθήκη χρημάτων» ή τις Ρυθμίσεις εκπαιδευτικού για να συνεχίσεις.'
+      );
+      return;
+    }
+
     if (isOverBudget && activeBudget !== null) {
       setProceedError(
         `Ξεπέρασες τον προϋπολογισμό των ${formatEuro(activeBudget)}. Αφαίρεσε κάποιο προϊόν από το καλάθι για να συνεχίσεις.`
@@ -99,7 +155,7 @@ export const ShopStage = forwardRef<HTMLHeadingElement, ShopStageProps>(function
       const tooMany: string[] = [];
       for (const product of listProducts) {
         const targetQty = shoppingList[product.id] || 0;
-        const currentQty = basket[product.name] || 0;
+        const currentQty = basket[product.id] || 0;
         if (currentQty < targetQty) {
           missing.push(`${targetQty - currentQty}× ${product.name}`);
         } else if (currentQty > targetQty) {
@@ -130,6 +186,59 @@ export const ShopStage = forwardRef<HTMLHeadingElement, ShopStageProps>(function
 
     setProceedError('');
     onProceedToCalculation();
+  };
+
+  const renderProductCard = (product: Product) => {
+    const qty = basket[product.id] || 0;
+    const inBasket = qty > 0;
+    const isTargetItem = hasActiveList && (shoppingList[product.id] || 0) > 0;
+
+    return (
+      <article
+        key={product.id}
+        className={`surface-shadow flex min-w-0 items-center gap-3 rounded-[18px] border p-3 shadow-[0_5px_18px_rgba(38,49,88,0.04)] transition hover:-translate-y-0.5 hover:border-[#b9c4ff] hover:shadow-[0_12px_26px_rgba(37,67,77,0.09)] ${
+          inBasket
+            ? 'border-[var(--brand)] bg-[#fafbff] ring-1 ring-[var(--brand)]/20'
+            : isTargetItem
+              ? 'border-[#a9baf7] bg-white'
+              : 'border-[var(--line)] bg-[var(--surface)]'
+        }`}
+      >
+        <ProductIllustration
+          id={product.id}
+          name={product.name}
+          image={product.image}
+          size="card"
+          tint={product.tint}
+          borderTint={product.borderTint}
+          quantityBadge={qty}
+        />
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <div
+            title={product.name}
+            className="truncate text-[clamp(0.95rem,1.08vw,1.15rem)] font-black leading-tight text-[var(--ink)]"
+          >
+            {product.name}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-block rounded-[9px] bg-[var(--brand-soft)] px-2.5 py-1 text-[1.12rem] font-black tabular-nums text-[var(--brand-dark)]">
+              {formatEuro(product.price)}
+            </div>
+            <button
+              type="button"
+              onClick={() => onAddProduct(product.id)}
+              className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-[11px] border px-3 py-2 text-[0.88rem] font-black transition ${
+                inBasket
+                  ? 'border-[var(--brand)] bg-[var(--brand)] text-white hover:bg-[var(--brand-dark)]'
+                  : 'border-[var(--line)] bg-[var(--brand-soft)] text-[var(--brand-dark)] hover:bg-[#dce2ff]'
+              }`}
+            >
+              ＋ Προσθήκη
+            </button>
+          </div>
+        </div>
+      </article>
+    );
   };
 
   return (
@@ -171,7 +280,7 @@ export const ShopStage = forwardRef<HTMLHeadingElement, ShopStageProps>(function
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {listProducts.map((product) => {
               const targetQty = shoppingList[product.id] || 0;
-              const currentQty = basket[product.name] || 0;
+              const currentQty = basket[product.id] || 0;
               const matched = currentQty === targetQty;
               const over = currentQty > targetQty;
 
@@ -218,56 +327,82 @@ export const ShopStage = forwardRef<HTMLHeadingElement, ShopStageProps>(function
       )}
 
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_296px]">
-        <div className="grid grid-cols-1 gap-3.5 2xl:grid-cols-2">
-          {visibleProducts.map((product) => {
-            const qty = basket[product.name] || 0;
-            const inBasket = qty > 0;
-            const isTargetItem = hasActiveList && (shoppingList[product.id] || 0) > 0;
+        <div className="min-w-0 space-y-5">
+          {categorySections.length > 1 && (
+            <nav
+              aria-label="Κατηγορίες προϊόντων"
+              className="surface-shadow rounded-[18px] border border-[var(--line)] bg-[var(--surface)] p-3 shadow-[0_5px_18px_rgba(38,49,88,0.04)]"
+            >
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  aria-pressed={selectedCategory === 'all'}
+                  onClick={() => setSelectedCategory('all')}
+                  className={`flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-[0.88rem] font-black transition ${
+                    selectedCategory === 'all'
+                      ? 'border-[var(--brand)] bg-[var(--brand)] text-white shadow-[0_4px_12px_rgba(66,99,235,0.2)]'
+                      : 'border-[var(--line)] bg-[#f4f6fc] text-[var(--ink)] hover:bg-[#e8ecf7]'
+                  }`}
+                >
+                  <span aria-hidden="true">🏪</span>
+                  <span>Όλα</span>
+                  <span
+                    className={`text-[0.8rem] font-extrabold tabular-nums ${
+                      selectedCategory === 'all' ? 'text-white/85' : 'text-[var(--muted)]'
+                    }`}
+                  >
+                    ({visibleProducts.length})
+                  </span>
+                </button>
 
-            return (
-              <article
-                key={product.id}
-                className={`surface-shadow flex min-w-0 items-center gap-3.5 rounded-[18px] border p-3.5 shadow-[0_5px_18px_rgba(38,49,88,0.04)] transition hover:-translate-y-0.5 hover:border-[#b9c4ff] hover:shadow-[0_12px_26px_rgba(37,67,77,0.09)] ${
-                  inBasket
-                    ? 'border-[var(--brand)] bg-[#fafbff] ring-1 ring-[var(--brand)]/20'
-                    : isTargetItem
-                      ? 'border-[#a9baf7] bg-white'
-                      : 'border-[var(--line)] bg-[var(--surface)]'
-                }`}
-              >
-                <ProductIllustration
-                  id={product.id}
-                  name={product.name}
-                  image={product.image}
-                  size="card"
-                  tint={product.tint}
-                  borderTint={product.borderTint}
-                  quantityBadge={qty}
-                />
-                <div className="flex min-w-0 flex-1 flex-col gap-2">
-                  <div className="break-words text-[clamp(1.02rem,1.45vw,1.22rem)] font-black leading-tight text-[var(--ink)]">
-                    {product.name}
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="inline-block rounded-[9px] bg-[var(--brand-soft)] px-3 py-1 text-[1.2rem] font-black tabular-nums text-[var(--brand-dark)]">
-                      {formatEuro(product.price)}
-                    </div>
+                {categorySections.map(({ category, items }) => {
+                  const active = selectedCategory === category.id;
+                  return (
                     <button
+                      key={category.id}
                       type="button"
-                      onClick={() => onAddProduct(product.name)}
-                      className={`min-h-[46px] shrink-0 whitespace-nowrap rounded-[11px] border px-3.5 py-2 text-[0.9rem] font-black transition ${
-                        inBasket
-                          ? 'border-[var(--brand)] bg-[var(--brand)] text-white hover:bg-[var(--brand-dark)]'
-                          : 'border-[var(--line)] bg-[var(--brand-soft)] text-[var(--brand-dark)] hover:bg-[#dce2ff]'
+                      aria-pressed={active}
+                      onClick={() => setSelectedCategory(category.id)}
+                      className={`flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-[0.88rem] font-black transition ${
+                        active
+                          ? 'border-[var(--brand)] bg-[var(--brand)] text-white shadow-[0_4px_12px_rgba(66,99,235,0.2)]'
+                          : 'border-[var(--line)] bg-[#f4f6fc] text-[var(--ink)] hover:bg-[#e8ecf7]'
                       }`}
                     >
-                      ＋ Προσθήκη
+                      <span aria-hidden="true">{category.icon}</span>
+                      <span>{category.label}</span>
+                      <span
+                        className={`text-[0.8rem] font-extrabold tabular-nums ${
+                          active ? 'text-white/85' : 'text-[var(--muted)]'
+                        }`}
+                      >
+                        ({items.length})
+                      </span>
                     </button>
-                  </div>
+                  );
+                })}
+              </div>
+            </nav>
+          )}
+
+          <div className="space-y-6">
+            {displayedSections.map(({ category, items }) => (
+              <section key={category.id} aria-label={category.label}>
+                <div className="mb-3 flex items-center justify-between gap-2 border-b border-[var(--line)] pb-2">
+                  <h3 className="m-0 flex items-center gap-2 text-[1.08rem] font-black text-[var(--ink)]">
+                    <span aria-hidden="true">{category.icon}</span>
+                    <span>{category.label}</span>
+                  </h3>
+                  <span className="text-[0.84rem] font-extrabold tabular-nums text-[var(--muted)]">
+                    {items.length} {items.length === 1 ? 'είδος' : 'είδη'}
+                  </span>
                 </div>
-              </article>
-            );
-          })}
+                <div className="grid grid-cols-1 gap-3.5 2xl:grid-cols-2">
+                  {items.map(renderProductCard)}
+                </div>
+              </section>
+            ))}
+          </div>
         </div>
 
         <aside className="surface-shadow receipt-zig rounded-t-[20px] rounded-b-[12px] border border-[var(--line)] border-t-[5px] border-t-[var(--brand)] bg-[var(--surface)] p-6 pb-8 shadow-[0_18px_50px_rgba(38,49,88,0.09)] xl:sticky xl:top-5">
@@ -308,7 +443,7 @@ export const ShopStage = forwardRef<HTMLHeadingElement, ShopStageProps>(function
             ) : (
               <div className="divide-y divide-dashed divide-[#dde3ee]">
                 {chosenProducts.map((product) => {
-                  const qty = basket[product.name];
+                  const qty = basket[product.id];
                   return (
                     <div
                       key={product.id}
@@ -339,7 +474,7 @@ export const ShopStage = forwardRef<HTMLHeadingElement, ShopStageProps>(function
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => onChangeQuantity(product.name, -1)}
+                          onClick={() => onChangeQuantity(product.id, -1)}
                           aria-label={`Μείωση ποσότητας ${product.name}`}
                           className="min-h-[44px] min-w-[44px] rounded-[9px] border border-[#cbd5e1] bg-[#f2f4ff] px-2 font-black text-[var(--brand-dark)] transition hover:bg-[#e1e6ff]"
                         >
@@ -353,7 +488,7 @@ export const ShopStage = forwardRef<HTMLHeadingElement, ShopStageProps>(function
                         </span>
                         <button
                           type="button"
-                          onClick={() => onChangeQuantity(product.name, 1)}
+                          onClick={() => onChangeQuantity(product.id, 1)}
                           aria-label={`Αύξηση ποσότητας ${product.name}`}
                           className="min-h-[44px] min-w-[44px] rounded-[9px] border border-[#cbd5e1] bg-[#f2f4ff] px-2 font-black text-[var(--brand-dark)] transition hover:bg-[#e1e6ff]"
                         >
@@ -361,7 +496,7 @@ export const ShopStage = forwardRef<HTMLHeadingElement, ShopStageProps>(function
                         </button>
                         <button
                           type="button"
-                          onClick={() => onRemoveProduct(product.name)}
+                          onClick={() => onRemoveProduct(product.id)}
                           aria-label={`Αφαίρεση ${product.name}`}
                           className="min-h-[44px] rounded-[9px] border border-[#e7d6d2] bg-[#faf5f3] px-2.5 text-[0.8rem] font-black text-[#72544f] transition hover:bg-[#f2e8e4]"
                         >
@@ -387,7 +522,7 @@ export const ShopStage = forwardRef<HTMLHeadingElement, ShopStageProps>(function
           <button
             type="button"
             onClick={handleProceed}
-            disabled={chosenProducts.length === 0}
+            disabled={chosenProducts.length === 0 || isWalletEmpty}
             className="mt-3 min-h-[48px] w-full rounded-xl bg-[var(--brand)] px-4 py-2.5 text-[0.98rem] font-black text-white shadow-[0_7px_15px_rgba(66,99,235,0.2)] transition hover:bg-[var(--brand-dark)] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none"
           >
             Ολοκλήρωσα τις αγορές
@@ -438,6 +573,7 @@ export const ShopStage = forwardRef<HTMLHeadingElement, ShopStageProps>(function
           <SpeakButton
             text="Προσοχή! Δεν έχεις αρκετά χρήματα για να αγοράσεις όλα τα προϊόντα που διάλεξες! Αφαίρεσε κάποιο προϊόν από το καλάθι σου."
             label="Άκουσε"
+            autoRead={budgetModalOpen}
           />
           <button
             type="button"

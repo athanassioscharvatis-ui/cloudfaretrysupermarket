@@ -1,0 +1,143 @@
+{
+  "entities": {
+    "UserProduct": {
+      "title": "UserProduct",
+      "description": "A private supermarket product created by an authenticated teacher for their own account.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the product.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the product.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "priceCents": {
+          "type": "integer",
+          "description": "Product price in euro cents (multiples of 10, between 10 and 50000)."
+        },
+        "image": {
+          "type": "string",
+          "description": "HTTPS image URL for the product or empty string for fallback icon.",
+          "maxLength": 2048
+        },
+        "tint": {
+          "type": "string",
+          "description": "Hex background tint color for the product card.",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^#[0-9a-fA-F]{3,8}$"
+        },
+        "borderTint": {
+          "type": "string",
+          "description": "Hex border tint color for the product card.",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^#[0-9a-fA-F]{3,8}$"
+        },
+        "category": {
+          "type": "string",
+          "description": "Optional built-in or custom product category identifier.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdByUid": {
+          "type": "string",
+          "description": "UID of the authenticated user who owns the product.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the product was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the product was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "priceCents",
+        "image",
+        "tint",
+        "borderTint",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserCategory": {
+      "title": "UserCategory",
+      "description": "A private custom supermarket product category created by an authenticated teacher.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the category.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "description": "Display name of the category.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "icon": {
+          "type": "string",
+          "description": "Emoji icon representing the category.",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "createdByUid": {
+          "type": "string",
+          "description": "UID of the authenticated user who owns the category.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the category was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the category was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "icon",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/user_products/{productId}": {
+      "schema": { "$ref": "#/entities/UserProduct" },
+      "description": "Private per-user custom products visible and editable only by their creator."
+    },
+    "/user_categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/UserCategory" },
+      "description": "Private per-user custom product categories visible and editable only by their creator."
+    }
+  }
+}

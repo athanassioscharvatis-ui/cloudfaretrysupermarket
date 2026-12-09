@@ -25,7 +25,7 @@ export const SuccessStage = forwardRef<HTMLHeadingElement, SuccessStageProps>(
     { allProducts, basket, total, paid, onNewPurchase },
     headingRef
   ) {
-    const purchasedProducts = allProducts.filter((p) => (basket[p.name] || 0) > 0);
+    const purchasedProducts = allProducts.filter((p) => (basket[p.id] || 0) > 0);
     const change = fromCents(Math.max(0, toCents(paid) - toCents(total)));
 
     return (
@@ -76,7 +76,7 @@ export const SuccessStage = forwardRef<HTMLHeadingElement, SuccessStageProps>(
             {purchasedProducts.length > 0 && (
               <ul className="m-0 mb-3 list-none divide-y divide-dashed divide-[#e2e8f0] p-0">
                 {purchasedProducts.map((product) => {
-                  const qty = basket[product.name];
+                  const qty = basket[product.id];
                   const subtotal = fromCents(toCents(product.price) * qty);
                   return (
                     <li

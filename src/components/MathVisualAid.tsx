@@ -81,8 +81,18 @@ export function MathVisualAid(props: VisualAidProps) {
     const totalRem = totalCents % 100;
     const paidRem = paidCents % 100;
 
-    if (totalRem === 0 || paidRem >= totalRem) {
+    if (totalRem === 0) {
       return buildTokensForCents(paidCents, 'sub');
+    }
+
+    if (paidRem >= totalRem) {
+      const unit =
+        totalRem % 50 === 0 && paidRem % 50 === 0
+          ? 50
+          : totalRem % 20 === 0 && paidRem % 20 === 0
+            ? 20
+            : 10;
+      return buildTokensForCents(paidCents, 'sub', unit);
     }
 
     // Borrow 1 € from paid so fractional subtraction can be tapped cleanly

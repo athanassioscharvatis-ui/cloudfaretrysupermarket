@@ -144,11 +144,13 @@ export const CashierStage = forwardRef<HTMLHeadingElement, CashierStageProps>(
         return next;
       });
       setCashierSolved(false);
+      setCashierFeedback((prev) => (prev && !prev.good ? null : prev));
     };
 
     const handleClearSlots = () => {
       setCountSlots(cashierOffer.items.map(() => null));
       setCashierSolved(false);
+      setCashierFeedback((prev) => (prev && !prev.good ? null : prev));
     };
 
     const handleSlotDragOver = (e: DragEvent<HTMLButtonElement>, slotIdx: number) => {

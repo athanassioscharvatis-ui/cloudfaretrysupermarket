@@ -31,9 +31,9 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
     { isActive = true, allProducts, basket, total, onBackToShop, onContinueToPayment },
     headingRef
   ) {
-    const chosenProducts = allProducts.filter((p) => (basket[p.name] || 0) > 0);
+    const chosenProducts = allProducts.filter((p) => (basket[p.id] || 0) > 0);
     const expandedItems = allProducts.flatMap((product) =>
-      Array.from({ length: basket[product.name] || 0 }, () => product)
+      Array.from({ length: basket[product.id] || 0 }, () => product)
     );
     const needsCalculation = expandedItems.length > 1;
     const basketSignature = expandedItems
@@ -147,11 +147,13 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
         return next;
       });
       setSolved(false);
+      setFeedback((prev) => (prev && !prev.good ? null : prev));
     };
 
     const handleClearSlots = () => {
       setPlacedSlots(expandedItems.map(() => null));
       setSolved(false);
+      setFeedback((prev) => (prev && !prev.good ? null : prev));
     };
 
     const handleSlotDragOver = (e: DragEvent<HTMLButtonElement>, slotIdx: number) => {
@@ -263,7 +265,7 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
             </h2>
             {needsCalculation && (
               <p className="m-0 font-semibold text-[var(--muted)]">
-                Πρόσθεσε τις τιμές των προϊόντων για να βρεις το συνολικό κόστος.
+                Κάνε τη σωστή πράξη για να βρεις πόσο κοστίζουν όλα.
               </p>
             )}
           </div>
@@ -283,7 +285,7 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
         <div className="surface-shadow focus-panel mx-auto max-w-[740px] rounded-[20px] border border-[var(--line)] bg-[var(--surface)] p-5 shadow-[0_18px_50px_rgba(38,49,88,0.09)] sm:p-7">
           <div className="mb-5 divide-y divide-dashed divide-[#dde3ee] rounded-[14px] bg-[#f6f7fc] px-4 py-1.5">
             {chosenProducts.map((product) => {
-              const qty = basket[product.name];
+              const qty = basket[product.id];
               return (
                 <div
                   key={product.id}
@@ -556,6 +558,7 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
                         if (!/^[0-9.,]*$/.test(raw)) return;
                         setAnswerValue(raw);
                         setSolved(false);
+                        setFeedback((prev) => (prev && !prev.good ? null : prev));
                       }}
                       className="min-h-[68px] w-[114px] rounded-xl border-2 border-[var(--brand)] bg-white px-3 py-2 text-center text-[1.4rem] font-black tabular-nums text-[var(--brand-dark)]"
                     />
@@ -636,6 +639,7 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
                     onChange={(nextVal) => {
                       setAnswerValue(nextVal);
                       setSolved(false);
+                      setFeedback((prev) => (prev && !prev.good ? null : prev));
                     }}
                     eurosAriaLabel="Συνολικό κόστος — Ευρώ"
                     centsAriaLabel="Συνολικό κόστος — Λεπτά"

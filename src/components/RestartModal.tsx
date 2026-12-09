@@ -2,11 +2,17 @@ import { useEffect, useRef } from 'react';
 
 interface RestartModalProps {
   open: boolean;
+  completed?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }
 
-export function RestartModal({ open, onCancel, onConfirm }: RestartModalProps) {
+export function RestartModal({
+  open,
+  completed = false,
+  onCancel,
+  onConfirm,
+}: RestartModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -36,7 +42,9 @@ export function RestartModal({ open, onCancel, onConfirm }: RestartModalProps) {
         Νέα αγορά;
       </h2>
       <p className="mb-6 text-[1rem] text-[var(--muted)]">
-        Η πρόοδός σου θα χαθεί. Θέλεις να ξεκινήσεις από την αρχή;
+        {completed
+          ? 'Θέλεις να ξεκινήσεις μια νέα αγορά από την αρχή;'
+          : 'Η πρόοδός σου θα χαθεί. Θέλεις να ξεκινήσεις από την αρχή;'}
       </p>
       <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
         <button
@@ -44,7 +52,7 @@ export function RestartModal({ open, onCancel, onConfirm }: RestartModalProps) {
           onClick={onCancel}
           className="min-h-[46px] rounded-xl bg-[#f0f2f8] px-5 py-2.5 text-[0.95rem] font-black text-[var(--ink)] transition hover:bg-[#e5e8f0]"
         >
-          Όχι, συνέχισε
+          {completed ? 'Όχι, μείνε εδώ' : 'Όχι, συνέχισε'}
         </button>
         <button
           type="button"

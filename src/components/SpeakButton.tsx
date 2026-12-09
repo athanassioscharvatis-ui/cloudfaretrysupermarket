@@ -1,43 +1,122 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import {
+  APP_SPEECH_RESET_EVENT,
+  isSpeechSupported,
+  speakGreekText,
+  stopAllGreekSpeech,
+  useAutoRead,
+} from '../utils/greekSpeech';
 
 interface SpeakButtonProps {
   text: string;
   label?: string;
   className?: string;
+  autoRead?: boolean;
 }
 
-export function SpeakButton({ text, label, className = '' }: SpeakButtonProps) {
+export function SpeakButton({
+  text,
+  label,
+  className = '',
+  autoRead = true,
+}: SpeakButtonProps) {
   const [speaking, setSpeaking] = useState(false);
-
-  const supported =
-    typeof window !== 'undefined' &&
-    'speechSynthesis' in window &&
-    'SpeechSynthesisUtterance' in window;
+  const isSpeakingRef = useRef(false);
+  const sourceId = useId();
+  const supported = isSpeechSupported();
+  const { enabled: autoReadGlobal, active: scopeActive } = useAutoRead();
+  const shouldAutoRead =
+    supported && autoReadGlobal && scopeActive && autoRead && Boolean(text.trim());
 
   useEffect(() => {
-    setSpeaking(false);
-    return () => {
-      if (supported) {
-        window.speechSynthesis.cancel();
+    const handleReset = (event: Event) => {
+      const detail = (event as CustomEvent<{ sourceId?: string | null }>).detail;
+      if (detail?.sourceId !== sourceId) {
+        isSpeakingRef.current = false;
+        setSpeaking(false);
       }
     };
-  }, [text, supported]);
+    window.addEventListener(APP_SPEECH_RESET_EVENT, handleReset);
+    return () => {
+      window.removeEventListener(APP_SPEECH_RESET_EVENT, handleReset);
+    };
+  }, [sourceId]);
+
+  useEffect(() => {
+    if (!shouldAutoRead) {
+      if (isSpeakingRef.current) {
+        stopAllGreekSpeech();
+        isSpeakingRef.current = false;
+        setSpeaking(false);
+      }
+      return () => {
+        if (isSpeakingRef.current) {
+          stopAllGreekSpeech();
+          isSpeakingRef.current = false;
+        }
+      };
+    }
+
+    isSpeakingRef.current = true;
+    setSpeaking(true);
+    const started = speakGreekText(text, {
+      sourceId,
+      isAuto: true,
+      onEnd: () => {
+        isSpeakingRef.current = false;
+        setSpeaking(false);
+      },
+      onError: (isRealFailure) => {
+        isSpeakingRef.current = false;
+        setSpeaking(false);
+        if (isRealFailure) {
+          window.dispatchEvent(new CustomEvent('supermarket-speech-failed'));
+        }
+      },
+    });
+    if (!started) {
+      isSpeakingRef.current = false;
+      setSpeaking(false);
+    }
+
+    return () => {
+      if (isSpeakingRef.current) {
+        stopAllGreekSpeech();
+        isSpeakingRef.current = false;
+      }
+    };
+  }, [shouldAutoRead, text, sourceId]);
 
   if (!supported || !text.trim()) return null;
 
   const handleToggle = () => {
     if (speaking) {
-      window.speechSynthesis.cancel();
+      stopAllGreekSpeech();
+      isSpeakingRef.current = false;
       setSpeaking(false);
       return;
     }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'el-GR';
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = () => setSpeaking(false);
+    isSpeakingRef.current = true;
     setSpeaking(true);
-    window.speechSynthesis.speak(utterance);
+    const started = speakGreekText(text, {
+      sourceId,
+      isAuto: false,
+      onEnd: () => {
+        isSpeakingRef.current = false;
+        setSpeaking(false);
+      },
+      onError: (isRealFailure) => {
+        isSpeakingRef.current = false;
+        setSpeaking(false);
+        if (isRealFailure) {
+          window.dispatchEvent(new CustomEvent('supermarket-speech-failed'));
+        }
+      },
+    });
+    if (!started) {
+      isSpeakingRef.current = false;
+      setSpeaking(false);
+    }
   };
 
   return (

@@ -163,11 +163,13 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
         return next;
       });
       setEquationSolved(false);
+      setChangeFeedback((prev) => (prev && !prev.good ? null : prev));
     };
 
     const handleClearSlots = () => {
       setPlacedSlots([null, null]);
       setEquationSolved(false);
+      setChangeFeedback((prev) => (prev && !prev.good ? null : prev));
     };
 
     const handleSlotDragOver = (e: DragEvent<HTMLButtonElement>, slotIdx: number) => {
@@ -299,7 +301,7 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
               4. Υπολόγισε τα ρέστα
             </h2>
             <p className="m-0 font-semibold text-[#178105]">
-              Αφαίρεσε το κόστος από τα χρήματα που πλήρωσες για να βρεις τα ρέστα.
+              Κάνε τη σωστή πράξη για να βρεις τα ρέστα.
             </p>
           </div>
           <button
@@ -355,7 +357,7 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
               </strong>
             </div>
             <div className="rounded-[13px] bg-[#f3f5ff] px-4 py-3.5">
-              <span className="block text-[0.95rem] text-[var(--muted)]">Κόστος αγοράς</span>
+              <span className="block text-[0.95rem] text-[var(--muted)]">Κόστος προϊόντων</span>
               <strong className="block text-[1.5rem] font-black tabular-nums text-[var(--brand-dark)]">
                 {formatEuro(total)}
               </strong>
@@ -575,6 +577,7 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
                         if (!/^[0-9.,]*$/.test(raw)) return;
                         setAnswerInput(raw);
                         setEquationSolved(false);
+                        setChangeFeedback((prev) => (prev && !prev.good ? null : prev));
                       }}
                       className="min-h-[68px] w-[110px] rounded-xl border-2 border-[var(--brand)] bg-white px-3 py-2 text-center text-[1.4rem] font-black tabular-nums text-[var(--brand-dark)]"
                     />
@@ -645,6 +648,7 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
                     onChange={(nextVal) => {
                       setAnswerInput(nextVal);
                       setEquationSolved(false);
+                      setChangeFeedback((prev) => (prev && !prev.good ? null : prev));
                     }}
                     eurosAriaLabel="Ρέστα — Ευρώ"
                     centsAriaLabel="Ρέστα — Λεπτά"
@@ -667,7 +671,7 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
               Έλεγχος απάντησης
             </button>
 
-            {equationSolved && (
+            {equationSolved && changeCents > 0 && (
               <button
                 type="button"
                 onClick={() => {
@@ -687,7 +691,7 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
                   clearAutoAdvance();
                   onCompleteSuccess();
                 }}
-                className="min-h-[48px] rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-5 py-2.5 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0]"
+                className="min-h-[48px] rounded-xl bg-[var(--success)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(21,128,61,0.2)] transition hover:bg-[#166534]"
               >
                 Ολοκλήρωση αγοράς
               </button>

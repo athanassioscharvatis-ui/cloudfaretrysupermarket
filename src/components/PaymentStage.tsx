@@ -210,10 +210,9 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
     };
 
     const handleCheckAffordability = (choice: 'yes' | 'no') => {
-      setAffordChoice(choice);
-
       if (needsWalletCount) {
         if (countEntries.length < walletPieces.length) {
+          setAffordChoice(null);
           setAffordabilityStatus('pending');
           setAffordFeedback({
             message:
@@ -225,6 +224,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
 
         const parsedWallet = parseEuroInput(walletTotalInput);
         if (parsedWallet === null) {
+          setAffordChoice(null);
           setAffordabilityStatus('pending');
           setAffordFeedback({
             message: 'Γράψε πρώτα πόσα € έχεις στο πορτοφόλι σου (π.χ. 10 ή 7,50).',
@@ -233,6 +233,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
           return;
         }
         if (toCents(parsedWallet) !== toCents(walletTotal)) {
+          setAffordChoice(null);
           setAffordabilityStatus('pending');
           setAffordFeedback({
             message:
@@ -243,10 +244,12 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
         }
       }
 
+      setAffordChoice(choice);
+
       if (choice === 'yes' && walletInsufficient) {
         setAffordabilityStatus('pending');
         setAffordFeedback({
-          message: `Κοίτα ξανά: έχεις ${formatEuro(walletTotal)} στο πορτοφόλι σου, ενώ το κόστος είναι ${formatEuro(total)}. Δεν σου φτάνουν!`,
+          message: `Κοίτα ξανά: έχεις ${formatEuro(walletTotal)} στο πορτοφόλι σου, ενώ το κόστος είναι ${formatEuro(total)}. Δεν σου φτάνουν για να πληρώσεις τα προϊόντα. Ξαναπροσπάθησε!`,
           good: false,
         });
         return;
@@ -332,7 +335,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
         const singleAmount = walletPieces[0]?.denom ?? 0;
         if (toCents(singleAmount) < toCents(total)) {
           setFeedback({
-            message: `Το ${formatEuro(singleAmount)} δεν φτάνει για το κόστος των ${formatEuro(total)}.`,
+            message: `Δεν έχεις συγκεντρώσει ακόμα αρκετά χρήματα για να πληρώσεις τα προϊόντα (χρειάζονται ${formatEuro(total)}). Ξαναπροσπάθησε!`,
             good: false,
           });
           return;
@@ -343,7 +346,15 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
 
       if (toCents(paid) === 0) {
         setFeedback({
-          message: 'Σύρε ή πάτησε πρώτα χρήματα από το πορτοφόλι σου στα κουτάκια πληρωμής.',
+          message: `Δεν έχεις βάλει ακόμα χρήματα στα κουτάκια πληρωμής (χρειάζονται ${formatEuro(total)}). Σύρε ή πάτησε χρήματα από το πορτοφόλι σου και ξαναπροσπάθησε!`,
+          good: false,
+        });
+        return;
+      }
+
+      if (toCents(paid) < toCents(total)) {
+        setFeedback({
+          message: `Δεν έχεις συγκεντρώσει ακόμα αρκετά χρήματα για να πληρώσεις τα προϊόντα (χρειάζονται ${formatEuro(total)}). Πρόσθεσε κι άλλα χρήματα από το πορτοφόλι σου στα κουτάκια και ξαναπροσπάθησε!`,
           good: false,
         });
         return;
@@ -366,14 +377,6 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
           });
           return;
         }
-      }
-
-      if (toCents(paid) < toCents(total)) {
-        setFeedback({
-          message: `Έχεις επιλέξει ${formatEuro(paid)}. Δεν φτάνουν ακόμη για το κόστος των ${formatEuro(total)}. Πρόσθεσε κι άλλα χρήματα από το πορτοφόλι σου.`,
-          good: false,
-        });
-        return;
       }
 
       if (
@@ -877,7 +880,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                     onClick={() => handleCheckAffordability('yes')}
                     className={`min-h-[52px] rounded-xl border-2 px-4 py-2.5 text-[0.98rem] font-black transition ${
                       affordChoice === 'yes'
-                        ? 'border-[var(--success)] bg-[var(--success-soft)] text-[var(--success)] shadow-[inset_0_0_0_1px_var(--success)]'
+                        ? 'border-[var(--warn-border)] bg-[var(--warn-bg)] text-[var(--warn-text)] shadow-[inset_0_0_0_1px_var(--warn-border)]'
                         : 'border-[var(--line)] bg-white text-[var(--ink)] hover:border-[var(--brand)]/50'
                     }`}
                   >

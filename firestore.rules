@@ -1,0 +1,175 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidUserProduct(data) {
+      return data.keys().hasAll([
+        'id',
+        'name',
+        'priceCents',
+        'image',
+        'tint',
+        'borderTint',
+        'createdByUid',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'name',
+        'priceCents',
+        'image',
+        'tint',
+        'borderTint',
+        'category',
+        'createdByUid',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.name is string
+      && data.name.size() >= 1
+      && data.name.size() <= 60
+      && data.name.trim().size() >= 1
+      && data.priceCents is int
+      && data.priceCents >= 10
+      && data.priceCents <= 50000
+      && data.priceCents % 10 == 0
+      && data.image is string
+      && data.image.size() <= 2048
+      && (data.image == '' || data.image.matches('^https://.*$'))
+      && data.tint is string
+      && data.tint.size() >= 4
+      && data.tint.size() <= 24
+      && data.tint.matches('^#[0-9a-fA-F]{3,8}$')
+      && data.borderTint is string
+      && data.borderTint.size() >= 4
+      && data.borderTint.size() <= 24
+      && data.borderTint.matches('^#[0-9a-fA-F]{3,8}$')
+      && (!('category' in data) || isValidId(data.category))
+      && data.createdByUid is string
+      && data.createdByUid.size() >= 1
+      && data.createdByUid.size() <= 128
+      && data.createdByUid.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidUserCategory(data) {
+      return data.keys().hasAll([
+        'id',
+        'label',
+        'icon',
+        'createdByUid',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'label',
+        'icon',
+        'createdByUid',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.label is string
+      && data.label.size() >= 1
+      && data.label.size() <= 40
+      && data.label.trim().size() >= 1
+      && data.icon is string
+      && data.icon.size() >= 1
+      && data.icon.size() <= 16
+      && data.icon.trim().size() >= 1
+      && data.createdByUid is string
+      && data.createdByUid.size() >= 1
+      && data.createdByUid.size() <= 128
+      && data.createdByUid.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /user_products/{productId} {
+      // Strictly private: only the authenticated creator can read/list their own products
+      allow get: if isVerified() && isValidId(productId) && existing().createdByUid == request.auth.uid;
+      allow list: if isVerified() && existing().createdByUid == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidId(productId)
+        && isValidUserProduct(incoming())
+        && incoming().id == productId
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(productId)
+        && isValidUserProduct(incoming())
+        && existing().createdByUid == request.auth.uid
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'priceCents', 'image', 'category', 'updatedAt']);
+
+      allow delete: if isVerified()
+        && isValidId(productId)
+        && existing().createdByUid == request.auth.uid;
+    }
+
+    match /user_categories/{categoryId} {
+      // Strictly private: only the authenticated creator can read/list/write their own categories
+      allow get: if isVerified() && isValidId(categoryId) && existing().createdByUid == request.auth.uid;
+      allow list: if isVerified() && existing().createdByUid == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidId(categoryId)
+        && isValidUserCategory(incoming())
+        && incoming().id == categoryId
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(categoryId)
+        && isValidUserCategory(incoming())
+        && existing().createdByUid == request.auth.uid
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['label', 'icon', 'updatedAt']);
+
+      allow delete: if isVerified()
+        && isValidId(categoryId)
+        && existing().createdByUid == request.auth.uid;
+    }
+  }
+}
