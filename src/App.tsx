@@ -23,7 +23,6 @@ import {
   toCents,
 } from './data/products';
 import {
-  buildUserCategoryId,
   canEditSharedProduct,
   CATEGORY_CONSTRAINTS,
   createSharedProduct,
@@ -92,17 +91,10 @@ const STAGE_INSTRUCTIONS: Record<Stage, { title: string; subtitle: string }> = {
 
 const SETTINGS_STORAGE_KEY = 'supermarket_teacher_settings_v1';
 
-interface SavedCustomCategory {
-  id: string;
-  label: string;
-  icon: string;
-}
-
 interface SavedSettings {
   prices?: Record<string, number>;
   enabledIds?: string[];
   disabledIds?: string[];
-  customCategories?: SavedCustomCategory[];
   walletOverpayMode?: WalletOverpayMode;
   cashierFirstOfferMode?: CashierFirstOfferMode;
   cashierAllowedCents?: CashierAllowedCents;
@@ -142,36 +134,6 @@ export default function App() {
   const [authBusy, setAuthBusy] = useState(false);
   const [sharedProducts, setSharedProducts] = useState<Product[]>([]);
   const [sharedCategories, setSharedCategories] = useState<ProductCategoryMeta[]>([]);
-  const [localCustomCategories, setLocalCustomCategories] = useState<ProductCategoryMeta[]>(() => {
-    if (!Array.isArray(initialSaved.customCategories)) return [];
-    const loaded: ProductCategoryMeta[] = [];
-    const seenIds = new Set<string>();
-    for (const raw of initialSaved.customCategories) {
-      if (!raw || typeof raw !== 'object') continue;
-      const id = typeof raw.id === 'string' ? raw.id.trim() : '';
-      const label =
-        typeof raw.label === 'string'
-          ? raw.label.trim().slice(0, CATEGORY_CONSTRAINTS.labelMaxLength)
-          : '';
-      const icon =
-        typeof raw.icon === 'string' && raw.icon.trim()
-          ? raw.icon.trim().slice(0, CATEGORY_CONSTRAINTS.iconMaxLength)
-          : '🧺';
-      if (
-        !id ||
-        id.length > CATEGORY_CONSTRAINTS.idMaxLength ||
-        !CATEGORY_CONSTRAINTS.idPattern.test(id) ||
-        BUILTIN_CATEGORY_ID_SET.has(id) ||
-        seenIds.has(id) ||
-        label.length < CATEGORY_CONSTRAINTS.labelMinLength
-      ) {
-        continue;
-      }
-      seenIds.add(id);
-      loaded.push({ id, label, icon, isCustom: true });
-    }
-    return loaded;
-  });
 
   const [localPriceOverrides, setLocalPriceOverrides] = useState<Record<string, number>>(() => {
     const map: Record<string, number> = {};
@@ -241,8 +203,8 @@ export default function App() {
   }, [authReady, authUser]);
 
   const categories = useMemo<ProductCategoryMeta[]>(
-    () => mergeProductCategories([...localCustomCategories, ...sharedCategories]),
-    [localCustomCategories, sharedCategories]
+    () => mergeProductCategories(sharedCategories),
+    [sharedCategories]
   );
 
   const products = useMemo<Product[]>(() => {
@@ -341,11 +303,6 @@ export default function App() {
       const payload: SavedSettings = {
         prices: localPriceOverrides,
         disabledIds: Array.from(disabledProductIds),
-        customCategories: localCustomCategories.map(({ id, label, icon }) => ({
-          id,
-          label,
-          icon,
-        })),
         walletOverpayMode,
         cashierFirstOfferMode,
         cashierAllowedCents,
@@ -363,7 +320,6 @@ export default function App() {
   }, [
     localPriceOverrides,
     disabledProductIds,
-    localCustomCategories,
     walletOverpayMode,
     cashierFirstOfferMode,
     cashierAllowedCents,
@@ -662,23 +618,14 @@ export default function App() {
     const trimmedIcon =
       input.icon.trim().slice(0, CATEGORY_CONSTRAINTS.iconMaxLength) || '🧺';
 
-    if (authUser && authUser.emailVerified) {
-      const created = await createUserCategory({ label: trimmedLabel, icon: trimmedIcon });
-      setSharedCategories((prev) =>
-        prev.some((c) => c.id === created.id) ? prev : [...prev, created]
-      );
-      setCaregiverNotice('');
-      return created;
+    if (!authUser || !authUser.emailVerified) {
+      throw new Error('Χρειάζεται σύνδεση με Google για δημιουργία κατηγορίας.');
     }
 
-    const created: ProductCategoryMeta = {
-      id: buildUserCategoryId(trimmedLabel),
-      label: trimmedLabel,
-      icon: trimmedIcon,
-      isCustom: true,
-      createdAtMs: Date.now(),
-    };
-    setLocalCustomCategories((prev) => [...prev, created]);
+    const created = await createUserCategory({ label: trimmedLabel, icon: trimmedIcon });
+    setSharedCategories((prev) =>
+      prev.some((c) => c.id === created.id) ? prev : [...prev, created]
+    );
     setCaregiverNotice('');
     return created;
   };
@@ -686,22 +633,18 @@ export default function App() {
   const handleDeleteCategory = async (categoryId: string): Promise<void> => {
     if (BUILTIN_CATEGORY_ID_SET.has(categoryId)) return;
 
-    const isSharedCategory = sharedCategories.some((c) => c.id === categoryId);
-    if (isSharedCategory) {
-      if (!authUser || !authUser.emailVerified) {
-        setCaregiverNotice('Χρειάζεται σύνδεση με Google για διαγραφή κατηγορίας.');
-        return;
-      }
-      try {
-        await deleteUserCategory(categoryId);
-      } catch {
-        setCaregiverNotice('Δεν ήταν δυνατή η διαγραφή της κατηγορίας.');
-        return;
-      }
-      setSharedCategories((prev) => prev.filter((c) => c.id !== categoryId));
+    if (!authUser || !authUser.emailVerified) {
+      setCaregiverNotice('Χρειάζεται σύνδεση με Google για διαγραφή κατηγορίας.');
+      return;
     }
 
-    setLocalCustomCategories((prev) => prev.filter((c) => c.id !== categoryId));
+    try {
+      await deleteUserCategory(categoryId);
+    } catch {
+      setCaregiverNotice('Δεν ήταν δυνατή η διαγραφή της κατηγορίας.');
+      return;
+    }
+    setSharedCategories((prev) => prev.filter((c) => c.id !== categoryId));
 
     const affectedProducts = sharedProducts.filter((p) => p.category === categoryId);
     if (affectedProducts.length > 0) {
@@ -915,7 +858,6 @@ export default function App() {
     }
     setLocalPriceOverrides({});
     setDisabledProductIds(new Set());
-    setLocalCustomCategories([]);
     setCaregiverNotice('');
     setWalletOverpayMode('correct');
     setCashierFirstOfferMode('random');

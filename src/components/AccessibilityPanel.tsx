@@ -1927,192 +1927,232 @@ export function AccessibilityPanel({
                       {/* Collapsible Category Manager Panel */}
                       {activeManagePanel === 'categories' && onCreateCategory && (
                         <div className="mt-4 rounded-2xl border border-[var(--line)] bg-white p-4 sm:p-5">
-                          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                              <p className="m-0 text-[1.08rem] font-black text-[var(--ink)]">
-                                🏷️ Διαχείριση κατηγοριών προϊόντων
-                              </p>
-                              <p className="mt-0.5 mb-0 text-[0.88rem] font-semibold text-[var(--muted)]">
-                                {authUser
-                                  ? `☁️ Αποθήκευση στον λογαριασμό Google σας (${authUser.email || authUser.displayName})`
-                                  : '💾 Αποθήκευση τοπικά σε αυτόν τον browser (συνδεθείτε με Google για συγχρονισμό).'}
-                              </p>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => setActiveManagePanel('none')}
-                              className="min-h-[38px] rounded-xl border border-[var(--line)] bg-[#f4f6fc] px-3 py-1.5 text-[0.86rem] font-black text-[var(--muted)] transition hover:bg-[#e8ecf7]"
-                            >
-                              ✕ Κλείσιμο
-                            </button>
-                          </div>
-
-                          <div className="rounded-xl border border-[#d6ddeb] bg-[#fafbfe] p-3.5">
-                            <div
-                              role="radiogroup"
-                              aria-label="Επιλογή εικονιδίου κατηγορίας"
-                              className="mb-2.5 flex flex-wrap gap-1.5"
-                            >
-                              {CATEGORY_ICON_OPTIONS.map((icon) => {
-                                const selected = newCategoryIcon === icon;
-                                return (
-                                  <button
-                                    key={icon}
-                                    type="button"
-                                    role="radio"
-                                    aria-checked={selected}
-                                    onClick={() => setNewCategoryIcon(icon)}
-                                    className={`grid h-10 w-10 place-items-center rounded-xl border text-[1.18rem] transition ${
-                                      selected
-                                        ? 'border-[var(--brand)] bg-white ring-2 ring-[var(--brand)]/30'
-                                        : 'border-[#c8d0e0] bg-white/80 hover:bg-white'
-                                    }`}
-                                  >
-                                    {icon}
-                                  </button>
-                                );
-                              })}
-                            </div>
-
-                            <div className="flex flex-wrap items-center gap-2.5">
-                              <input
-                                type="text"
-                                aria-label="Όνομα νέας κατηγορίας προϊόντων"
-                                value={newCategoryLabel}
-                                maxLength={CATEGORY_CONSTRAINTS.labelMaxLength}
-                                onChange={(e) => {
-                                  setNewCategoryLabel(e.target.value);
-                                  setCategoryFeedback(null);
-                                  setLastCreatedCategoryId(null);
-                                }}
-                                placeholder="Όνομα νέας κατηγορίας (π.χ. Σνακ, Κρεοπωλείο)"
-                                className="min-h-[46px] min-w-[210px] flex-1 rounded-xl border border-[#c8d0e0] bg-white px-3.5 py-2 text-[0.98rem] font-bold text-[var(--ink)]"
-                              />
-                              <button
-                                type="button"
-                                disabled={categoryBusy || newCategoryLabel.trim().length === 0}
-                                onClick={() => void handleCreateCategoryCard()}
-                                className="min-h-[46px] shrink-0 rounded-xl bg-[var(--brand)] px-4.5 py-2 text-[0.96rem] font-black text-white shadow-[0_4px_12px_rgba(66,99,235,0.18)] transition hover:bg-[var(--brand-dark)] disabled:cursor-not-allowed disabled:opacity-50"
-                              >
-                                {categoryBusy ? 'Αποθήκευση...' : '＋ Προσθήκη κατηγορίας'}
-                              </button>
-                            </div>
-
-                            {categoryFeedback && (
-                              <div className="mt-2.5 flex flex-wrap items-center gap-3">
-                                <p
-                                  role="status"
-                                  className={`m-0 text-[0.94rem] font-extrabold ${
-                                    categoryFeedback.good ? 'text-[var(--success)]' : 'text-[#c2410c]'
-                                  }`}
-                                >
-                                  {categoryFeedback.message}
+                          {!authUser ? (
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                              <div className="min-w-0">
+                                <p className="m-0 text-[1.08rem] font-black text-[var(--ink)]">
+                                  ☁️ Απαιτείται σύνδεση με Google για δικές σας κατηγορίες
                                 </p>
-                                {categoryFeedback.good && lastCreatedCategoryId && (
+                                <p className="mt-1 mb-0 text-[0.95rem] font-semibold text-[var(--muted)]">
+                                  Οι κατηγορίες και τα προϊόντα που προσθέτετε αποθηκεύονται μαζί
+                                  στον λογαριασμό Google σας, ώστε να παραμένουν διαθέσιμα σε κάθε
+                                  συσκευή.
+                                </p>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                {onSignInTeacher && (
                                   <button
                                     type="button"
-                                    onClick={() => startCreateProductInCategory(lastCreatedCategoryId)}
-                                    className="min-h-[36px] rounded-lg border border-[var(--brand)]/35 bg-[var(--brand-soft)] px-3 py-1 text-[0.86rem] font-black text-[var(--brand-dark)] transition hover:bg-[#dce2ff]"
+                                    disabled={authBusy}
+                                    onClick={() => void onSignInTeacher()}
+                                    className="min-h-[48px] shrink-0 whitespace-nowrap rounded-xl bg-[var(--brand)] px-5 py-2.5 text-[0.98rem] font-black text-white shadow-[0_6px_14px_rgba(66,99,235,0.2)] transition hover:bg-[var(--brand-dark)] disabled:opacity-50"
                                   >
-                                    ＋ Πρόσθεσε προϊόν σε αυτήν →
+                                    {authBusy ? 'Σύνδεση...' : 'Σύνδεση εκπαιδευτικού (Google)'}
                                   </button>
                                 )}
+                                <button
+                                  type="button"
+                                  onClick={() => setActiveManagePanel('none')}
+                                  className="min-h-[48px] rounded-xl border border-[var(--line)] bg-[#f4f6fc] px-3.5 py-2 text-[0.9rem] font-black text-[var(--muted)] transition hover:bg-[#e8ecf7]"
+                                >
+                                  ✕ Κλείσιμο
+                                </button>
                               </div>
-                            )}
-                          </div>
+                            </div>
+                          ) : (
+                            <>
+                              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                  <p className="m-0 text-[1.08rem] font-black text-[var(--ink)]">
+                                    🏷️ Διαχείριση κατηγοριών προϊόντων
+                                  </p>
+                                  <p className="mt-0.5 mb-0 text-[0.88rem] font-semibold text-[var(--muted)]">
+                                    ☁️ Αποθηκεύεται στον λογαριασμό Google σας (
+                                    {authUser.email || authUser.displayName})
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => setActiveManagePanel('none')}
+                                  className="min-h-[38px] rounded-xl border border-[var(--line)] bg-[#f4f6fc] px-3 py-1.5 text-[0.86rem] font-black text-[var(--muted)] transition hover:bg-[#e8ecf7]"
+                                >
+                                  ✕ Κλείσιμο
+                                </button>
+                              </div>
 
-                          {categories.some(
-                            (c) => !BUILTIN_CATEGORY_ID_SET.has(c.id) && c.isCustom
-                          ) && (
-                            <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                              {categories
-                                .filter((c) => !BUILTIN_CATEGORY_ID_SET.has(c.id) && c.isCustom)
-                                .map((category) => {
-                                  const countInCat = products.filter(
-                                    (p) => resolveProductCategory(p.category) === category.id
-                                  ).length;
-                                  const confirmingDelete = confirmDeleteCategoryId === category.id;
+                              <div className="rounded-xl border border-[#d6ddeb] bg-[#fafbfe] p-3.5">
+                                <div
+                                  role="radiogroup"
+                                  aria-label="Επιλογή εικονιδίου κατηγορίας"
+                                  className="mb-2.5 flex flex-wrap gap-1.5"
+                                >
+                                  {CATEGORY_ICON_OPTIONS.map((icon) => {
+                                    const selected = newCategoryIcon === icon;
+                                    return (
+                                      <button
+                                        key={icon}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={selected}
+                                        onClick={() => setNewCategoryIcon(icon)}
+                                        className={`grid h-10 w-10 place-items-center rounded-xl border text-[1.18rem] transition ${
+                                          selected
+                                            ? 'border-[var(--brand)] bg-white ring-2 ring-[var(--brand)]/30'
+                                            : 'border-[#c8d0e0] bg-white/80 hover:bg-white'
+                                        }`}
+                                      >
+                                        {icon}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
 
-                                  return (
-                                    <div
-                                      key={category.id}
-                                      className={`rounded-xl border px-3 py-2.5 ${
-                                        confirmingDelete
-                                          ? 'border-[#f3b5ae] bg-[#fff5f5]'
-                                          : 'border-[#c9d3f8] bg-[#f4f7ff]'
+                                <div className="flex flex-wrap items-center gap-2.5">
+                                  <input
+                                    type="text"
+                                    aria-label="Όνομα νέας κατηγορίας προϊόντων"
+                                    value={newCategoryLabel}
+                                    maxLength={CATEGORY_CONSTRAINTS.labelMaxLength}
+                                    onChange={(e) => {
+                                      setNewCategoryLabel(e.target.value);
+                                      setCategoryFeedback(null);
+                                      setLastCreatedCategoryId(null);
+                                    }}
+                                    placeholder="Όνομα νέας κατηγορίας (π.χ. Σνακ, Κρεοπωλείο)"
+                                    className="min-h-[46px] min-w-[210px] flex-1 rounded-xl border border-[#c8d0e0] bg-white px-3.5 py-2 text-[0.98rem] font-bold text-[var(--ink)]"
+                                  />
+                                  <button
+                                    type="button"
+                                    disabled={categoryBusy || newCategoryLabel.trim().length === 0}
+                                    onClick={() => void handleCreateCategoryCard()}
+                                    className="min-h-[46px] shrink-0 rounded-xl bg-[var(--brand)] px-4.5 py-2 text-[0.96rem] font-black text-white shadow-[0_4px_12px_rgba(66,99,235,0.18)] transition hover:bg-[var(--brand-dark)] disabled:cursor-not-allowed disabled:opacity-50"
+                                  >
+                                    {categoryBusy ? 'Αποθήκευση...' : '＋ Προσθήκη κατηγορίας'}
+                                  </button>
+                                </div>
+
+                                {categoryFeedback && (
+                                  <div className="mt-2.5 flex flex-wrap items-center gap-3">
+                                    <p
+                                      role="status"
+                                      className={`m-0 text-[0.94rem] font-extrabold ${
+                                        categoryFeedback.good
+                                          ? 'text-[var(--success)]'
+                                          : 'text-[#c2410c]'
                                       }`}
                                     >
-                                      {confirmingDelete && onDeleteCategory ? (
-                                        <div className="space-y-2">
-                                          <p className="m-0 text-[0.86rem] font-extrabold leading-snug text-[#912018]">
-                                            {countInCat > 0
-                                              ? `Τα ${countInCat} προϊόντα της «${category.label}» θα μεταφερθούν στα «Άλλα προϊόντα». Διαγραφή;`
-                                              : `Διαγραφή κατηγορίας «${category.label}»;`}
-                                          </p>
-                                          <div className="flex flex-wrap items-center gap-2">
-                                            <button
-                                              type="button"
-                                              disabled={deletingCategoryId === category.id}
-                                              onClick={async () => {
-                                                setDeletingCategoryId(category.id);
-                                                try {
-                                                  await onDeleteCategory(category.id);
-                                                } finally {
-                                                  setDeletingCategoryId(null);
-                                                  setConfirmDeleteCategoryId(null);
-                                                }
-                                              }}
-                                              className="min-h-[34px] rounded-lg bg-[#b42318] px-3 py-1 text-[0.84rem] font-black text-white transition hover:bg-[#912018] disabled:opacity-50"
-                                            >
-                                              {deletingCategoryId === category.id
-                                                ? 'Διαγραφή...'
-                                                : 'Ναι, διαγραφή'}
-                                            </button>
-                                            <button
-                                              type="button"
-                                              disabled={deletingCategoryId === category.id}
-                                              onClick={() => setConfirmDeleteCategoryId(null)}
-                                              className="min-h-[34px] rounded-lg border border-[var(--line)] bg-white px-3 py-1 text-[0.84rem] font-extrabold text-[var(--ink)] transition hover:bg-[#eef1f8]"
-                                            >
-                                              Άκυρο
-                                            </button>
-                                          </div>
-                                        </div>
-                                      ) : (
-                                        <div className="flex items-center justify-between gap-2">
-                                          <div className="flex min-w-0 items-center gap-2">
-                                            <span aria-hidden="true" className="text-[1.15rem]">
-                                              {category.icon}
-                                            </span>
-                                            <div className="min-w-0">
-                                              <div className="truncate text-[0.96rem] font-black text-[var(--ink)]">
-                                                {category.label}
-                                              </div>
-                                              <div className="text-[0.8rem] font-bold text-[var(--muted)]">
-                                                {countInCat}{' '}
-                                                {countInCat === 1 ? 'προϊόν' : 'προϊόντα'}
+                                      {categoryFeedback.message}
+                                    </p>
+                                    {categoryFeedback.good && lastCreatedCategoryId && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          startCreateProductInCategory(lastCreatedCategoryId)
+                                        }
+                                        className="min-h-[36px] rounded-lg border border-[var(--brand)]/35 bg-[var(--brand-soft)] px-3 py-1 text-[0.86rem] font-black text-[var(--brand-dark)] transition hover:bg-[#dce2ff]"
+                                      >
+                                        ＋ Πρόσθεσε προϊόν σε αυτήν →
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+
+                              {categories.some(
+                                (c) => !BUILTIN_CATEGORY_ID_SET.has(c.id) && c.isCustom
+                              ) && (
+                                <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                                  {categories
+                                    .filter((c) => !BUILTIN_CATEGORY_ID_SET.has(c.id) && c.isCustom)
+                                    .map((category) => {
+                                      const countInCat = products.filter(
+                                        (p) => resolveProductCategory(p.category) === category.id
+                                      ).length;
+                                      const confirmingDelete =
+                                        confirmDeleteCategoryId === category.id;
+
+                                      return (
+                                        <div
+                                          key={category.id}
+                                          className={`rounded-xl border px-3 py-2.5 ${
+                                            confirmingDelete
+                                              ? 'border-[#f3b5ae] bg-[#fff5f5]'
+                                              : 'border-[#c9d3f8] bg-[#f4f7ff]'
+                                          }`}
+                                        >
+                                          {confirmingDelete && onDeleteCategory ? (
+                                            <div className="space-y-2">
+                                              <p className="m-0 text-[0.86rem] font-extrabold leading-snug text-[#912018]">
+                                                {countInCat > 0
+                                                  ? `Τα ${countInCat} προϊόντα της «${category.label}» θα μεταφερθούν στα «Άλλα προϊόντα». Διαγραφή;`
+                                                  : `Διαγραφή κατηγορίας «${category.label}»;`}
+                                              </p>
+                                              <div className="flex flex-wrap items-center gap-2">
+                                                <button
+                                                  type="button"
+                                                  disabled={deletingCategoryId === category.id}
+                                                  onClick={async () => {
+                                                    setDeletingCategoryId(category.id);
+                                                    try {
+                                                      await onDeleteCategory(category.id);
+                                                    } finally {
+                                                      setDeletingCategoryId(null);
+                                                      setConfirmDeleteCategoryId(null);
+                                                    }
+                                                  }}
+                                                  className="min-h-[34px] rounded-lg bg-[#b42318] px-3 py-1 text-[0.84rem] font-black text-white transition hover:bg-[#912018] disabled:opacity-50"
+                                                >
+                                                  {deletingCategoryId === category.id
+                                                    ? 'Διαγραφή...'
+                                                    : 'Ναι, διαγραφή'}
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  disabled={deletingCategoryId === category.id}
+                                                  onClick={() => setConfirmDeleteCategoryId(null)}
+                                                  className="min-h-[34px] rounded-lg border border-[var(--line)] bg-white px-3 py-1 text-[0.84rem] font-extrabold text-[var(--ink)] transition hover:bg-[#eef1f8]"
+                                                >
+                                                  Άκυρο
+                                                </button>
                                               </div>
                                             </div>
-                                          </div>
-                                          {onDeleteCategory && (
-                                            <button
-                                              type="button"
-                                              aria-label={`Διαγραφή κατηγορίας ${category.label}`}
-                                              title="Διαγραφή κατηγορίας"
-                                              onClick={() =>
-                                                setConfirmDeleteCategoryId(category.id)
-                                              }
-                                              className="grid min-h-[38px] min-w-[38px] shrink-0 place-items-center rounded-lg border border-[#f3d1cd] bg-[#fff5f5] text-[0.98rem] text-[#b42318] transition hover:bg-[#fee4e2]"
-                                            >
-                                              🗑️
-                                            </button>
+                                          ) : (
+                                            <div className="flex items-center justify-between gap-2">
+                                              <div className="flex min-w-0 items-center gap-2">
+                                                <span aria-hidden="true" className="text-[1.15rem]">
+                                                  {category.icon}
+                                                </span>
+                                                <div className="min-w-0">
+                                                  <div className="truncate text-[0.96rem] font-black text-[var(--ink)]">
+                                                    {category.label}
+                                                  </div>
+                                                  <div className="text-[0.8rem] font-bold text-[var(--muted)]">
+                                                    {countInCat}{' '}
+                                                    {countInCat === 1 ? 'προϊόν' : 'προϊόντα'}
+                                                  </div>
+                                                </div>
+                                              </div>
+                                              {onDeleteCategory && (
+                                                <button
+                                                  type="button"
+                                                  aria-label={`Διαγραφή κατηγορίας ${category.label}`}
+                                                  title="Διαγραφή κατηγορίας"
+                                                  onClick={() =>
+                                                    setConfirmDeleteCategoryId(category.id)
+                                                  }
+                                                  className="grid min-h-[38px] min-w-[38px] shrink-0 place-items-center rounded-lg border border-[#f3d1cd] bg-[#fff5f5] text-[0.98rem] text-[#b42318] transition hover:bg-[#fee4e2]"
+                                                >
+                                                  🗑️
+                                                </button>
+                                              )}
+                                            </div>
                                           )}
                                         </div>
-                                      )}
-                                    </div>
-                                  );
-                                })}
-                            </div>
+                                      );
+                                    })}
+                                </div>
+                              )}
+                            </>
                           )}
                         </div>
                       )}
