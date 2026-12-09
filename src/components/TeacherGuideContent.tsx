@@ -138,6 +138,12 @@ export function TeacherGuideContent({
             καλάθι και μηδενίζοντας το πορτοφόλι (0 €) ώστε να ορίσετε νέο ποσό για τον επόμενο
             μαθητή. Τα προϊόντα, οι τιμές και οι κανόνες σας παραμένουν αποθηκευμένα.
           </li>
+          <li>
+            <strong>🔍 Μέγεθος οθόνης (− / 100% / +):</strong> Στην αριστερή στήλη μπορείτε να
+            μεγεθύνετε ή να σμικρύνετε όλη την εφαρμογή (<strong>70%–130%</strong>) ώστε να
+            προσαρμόζεται άνετα σε κινητά, τάμπλετ ή διαδραστικούς πίνακες. Σε κινητά και τάμπλετ,
+            το καλάθι εμφανίζεται κάτω από το πορτοφόλι για ευκολότερη χρήση.
+          </li>
         </ul>
       </section>
 
@@ -325,7 +331,7 @@ export function TeacherGuideContent({
           <button
             type="button"
             onClick={onSwitchToSettings}
-            className="min-h-[46px] rounded-xl border border-[var(--brand)]/30 bg-[var(--brand-soft)] px-5 py-2 text-[0.98rem] font-black text-[var(--brand-dark)] transition hover:bg-[#dce2ff]"
+            className="min-h-[2.875rem] rounded-xl border border-[var(--brand)]/30 bg-[var(--brand-soft)] px-5 py-2 text-[0.98rem] font-black text-[var(--brand-dark)] transition hover:bg-[#dce2ff]"
           >
             ← Μετάβαση στις Ρυθμίσεις
           </button>

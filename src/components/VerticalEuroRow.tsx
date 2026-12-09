@@ -32,11 +32,11 @@ export function VerticalEuroHeader() {
       className="mb-1 flex items-center justify-end gap-1 text-[0.76rem] font-black uppercase tracking-[0.04em] text-[var(--muted)] sm:gap-1.5"
       aria-hidden="true"
     >
-      <span className="w-6 shrink-0" />
-      <span className="w-[68px] shrink-0 text-center sm:w-[78px]">Ευρώ</span>
-      <span className="w-3 shrink-0" />
-      <span className="w-[58px] shrink-0 text-center sm:w-[66px]">Λεπτά</span>
-      <span className="w-5 shrink-0" />
+      <span className="w-[1.5rem] shrink-0" />
+      <span className="w-[4.5rem] shrink-0 text-center sm:w-[5rem]">Ευρώ</span>
+      <span className="w-[0.75rem] shrink-0" />
+      <span className="w-[3.75rem] shrink-0 text-center sm:w-[4.25rem]">Λεπτά</span>
+      <span className="w-[1.25rem] shrink-0" />
     </div>
   );
 }
@@ -66,18 +66,18 @@ export function VerticalEuroRow({
 
   return (
     <div
-      className={`flex items-center justify-between gap-2 py-1.5 sm:gap-3 ${
+      className={`flex flex-wrap items-center justify-between gap-2 py-1.5 sm:gap-3 ${
         isResult ? 'pt-2.5' : ''
       }`}
     >
-      <div className="flex min-w-0 flex-1 items-center gap-2 text-[0.94rem] font-extrabold text-[var(--ink)]">
+      <div className="flex min-w-[7.5rem] flex-1 items-center gap-2 text-[0.94rem] font-extrabold text-[var(--ink)]">
         {label}
       </div>
 
-      <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+      <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
         <span
           aria-hidden="true"
-          className={`w-6 shrink-0 text-center text-[1.45rem] font-black ${
+          className={`w-[1.5rem] shrink-0 text-center text-[1.45rem] font-black ${
             isResult ? 'text-[var(--success)]' : 'text-[var(--ink)]'
           }`}
         >
@@ -95,7 +95,7 @@ export function VerticalEuroRow({
             const nextEuros = e.target.value.replace(/[^0-9]/g, '');
             onChange(combineEuroParts(nextEuros, cents));
           }}
-          className={`min-h-[54px] w-[68px] rounded-xl border-2 bg-white px-2.5 py-1.5 text-right text-[1.35rem] font-black tabular-nums sm:w-[78px] ${
+          className={`min-h-[3.375rem] w-[4.5rem] rounded-xl border-2 bg-white px-2.5 py-1.5 text-right text-[1.35rem] font-black tabular-nums sm:w-[5rem] ${
             isResult
               ? 'border-[var(--success)] text-[var(--success)]'
               : 'border-[var(--brand)] text-[var(--brand-dark)]'
@@ -104,7 +104,7 @@ export function VerticalEuroRow({
 
         <span
           aria-hidden="true"
-          className="w-3 shrink-0 text-center text-[1.5rem] font-black text-[var(--ink)]"
+          className="w-[0.75rem] shrink-0 text-center text-[1.5rem] font-black text-[var(--ink)]"
         >
           ,
         </span>
@@ -120,7 +120,7 @@ export function VerticalEuroRow({
             const nextCents = e.target.value.replace(/[^0-9]/g, '').slice(0, 2);
             onChange(combineEuroParts(euros, nextCents));
           }}
-          className={`min-h-[54px] w-[58px] rounded-xl border-2 bg-white px-2 py-1.5 text-center text-[1.35rem] font-black tabular-nums placeholder:text-slate-300 sm:w-[66px] ${
+          className={`min-h-[3.375rem] w-[3.75rem] rounded-xl border-2 bg-white px-2 py-1.5 text-center text-[1.35rem] font-black tabular-nums placeholder:text-slate-300 sm:w-[4.25rem] ${
             isResult
               ? 'border-[#86efac] text-[var(--success)]'
               : 'border-[#a5b4fc] text-[var(--brand-dark)]'
@@ -129,7 +129,7 @@ export function VerticalEuroRow({
 
         <span
           aria-hidden="true"
-          className="w-5 shrink-0 text-center text-[1.25rem] font-black text-[var(--ink)]"
+          className="w-[1.25rem] shrink-0 text-center text-[1.25rem] font-black text-[var(--ink)]"
         >
           €
         </span>
@@ -168,8 +168,8 @@ export function VerticalEuroSlotRow({
   onDropSlot,
 }: VerticalEuroSlotRowProps) {
   return (
-    <div className="flex items-center justify-between gap-2 py-1.5 sm:gap-3">
-      <div className="flex min-w-0 flex-1 items-center gap-2 text-[0.94rem] font-extrabold text-[var(--ink)]">
+    <div className="flex flex-wrap items-center justify-between gap-2 py-1.5 sm:gap-3">
+      <div className="flex min-w-[7.5rem] flex-1 items-center gap-2 text-[0.94rem] font-extrabold text-[var(--ink)]">
         {label}
       </div>
 
@@ -181,7 +181,7 @@ export function VerticalEuroSlotRow({
         onDrop={onDropSlot}
         aria-label={isFilled ? filledAriaLabel : emptyAriaLabel}
         title={isFilled ? 'Πάτησε για αφαίρεση' : 'Σύρε εδώ ένα προϊόν'}
-        className={`flex shrink-0 items-center gap-1 rounded-xl p-1 transition sm:gap-1.5 ${
+        className={`ml-auto flex shrink-0 items-center gap-1 rounded-xl p-1 transition sm:gap-1.5 ${
           isDragOver
             ? 'bg-[var(--brand-soft)] ring-2 ring-[var(--brand)]'
             : isFilled
@@ -191,13 +191,13 @@ export function VerticalEuroSlotRow({
       >
         <span
           aria-hidden="true"
-          className="w-6 shrink-0 text-center text-[1.45rem] font-black text-[var(--ink)]"
+          className="w-[1.5rem] shrink-0 text-center text-[1.45rem] font-black text-[var(--ink)]"
         >
           {operator ?? ''}
         </span>
 
         <span
-          className={`grid min-h-[50px] w-[68px] shrink-0 place-items-center justify-items-end rounded-xl border-2 px-2.5 py-1 text-[1.35rem] font-black tabular-nums sm:w-[78px] ${
+          className={`grid min-h-[3.125rem] w-[4.5rem] shrink-0 place-items-center justify-items-end rounded-xl border-2 px-2.5 py-1 text-[1.35rem] font-black tabular-nums sm:w-[5rem] ${
             isFilled
               ? 'border-[var(--brand)] bg-white text-[var(--brand-dark)]'
               : isDragOver
@@ -210,13 +210,13 @@ export function VerticalEuroSlotRow({
 
         <span
           aria-hidden="true"
-          className="w-3 shrink-0 text-center text-[1.5rem] font-black text-[var(--ink)]"
+          className="w-[0.75rem] shrink-0 text-center text-[1.5rem] font-black text-[var(--ink)]"
         >
           ,
         </span>
 
         <span
-          className={`grid min-h-[50px] w-[58px] shrink-0 place-items-center rounded-xl border-2 px-2 py-1 text-[1.35rem] font-black tabular-nums sm:w-[66px] ${
+          className={`grid min-h-[3.125rem] w-[3.75rem] shrink-0 place-items-center rounded-xl border-2 px-2 py-1 text-[1.35rem] font-black tabular-nums sm:w-[4.25rem] ${
             isFilled
               ? 'border-[#a5b4fc] bg-white text-[var(--brand-dark)]'
               : isDragOver
@@ -229,7 +229,7 @@ export function VerticalEuroSlotRow({
 
         <span
           aria-hidden="true"
-          className="w-5 shrink-0 text-center text-[1.25rem] font-black text-[var(--ink)]"
+          className="w-[1.25rem] shrink-0 text-center text-[1.25rem] font-black text-[var(--ink)]"
         >
           €
         </span>

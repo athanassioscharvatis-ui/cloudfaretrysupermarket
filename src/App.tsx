@@ -7,6 +7,7 @@ import { ChangeStage } from './components/ChangeStage';
 import { Header } from './components/Header';
 import { PaymentStage } from './components/PaymentStage';
 import { RestartModal } from './components/RestartModal';
+import { ShopBasketCard } from './components/ShopBasketCard';
 import { ShopStage } from './components/ShopStage';
 import { StepBar } from './components/StepBar';
 import { StudentWalletSidebar } from './components/StudentWalletSidebar';
@@ -90,6 +91,15 @@ const STAGE_INSTRUCTIONS: Record<Stage, { title: string; subtitle: string }> = {
 };
 
 const SETTINGS_STORAGE_KEY = 'supermarket_teacher_settings_v1';
+const ZOOM_MIN = 70;
+const ZOOM_MAX = 130;
+const ZOOM_STEP = 10;
+
+function normalizeZoomPercent(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 100;
+  const snapped = Math.round(value / ZOOM_STEP) * ZOOM_STEP;
+  return Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, snapped));
+}
 
 interface SavedSettings {
   prices?: Record<string, number>;
@@ -104,6 +114,7 @@ interface SavedSettings {
   shoppingListEnabled?: boolean;
   shoppingList?: Record<string, number>;
   autoReadEnabled?: boolean;
+  zoomPercent?: number;
 }
 
 function normalizeCategoryLabel(label: string): string {
@@ -255,6 +266,12 @@ export default function App() {
   const [autoReadEnabled, setAutoReadEnabled] = useState<boolean>(() =>
     typeof initialSaved.autoReadEnabled === 'boolean' ? initialSaved.autoReadEnabled : false
   );
+  const [zoomPercent, setZoomPercent] = useState<number>(() =>
+    normalizeZoomPercent(initialSaved.zoomPercent)
+  );
+  const [isWideDesktop, setIsWideDesktop] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1400px)').matches : true
+  );
 
   const [stage, setStage] = useState<Stage>('shop');
   const [basket, setBasket] = useState<Record<string, number>>({});
@@ -269,11 +286,14 @@ export default function App() {
   const [speaking, setSpeaking] = useState(false);
   const [speechFailed, setSpeechFailed] = useState(false);
   const [restartOpen, setRestartOpen] = useState(false);
+  const [shopProceedError, setShopProceedError] = useState('');
+  const [budgetModalOpen, setBudgetModalOpen] = useState(false);
 
   const stageHeadingRef = useRef<HTMLHeadingElement>(null);
   const focusTopRef = useRef<HTMLDivElement>(null);
   const hasNavigatedRef = useRef(false);
   const scrollTargetRef = useRef<'top' | 'step'>('step');
+  const prevBasketCentsRef = useRef(0);
 
   const { speechSupported, voiceStatus } = useGreekVoiceStatus();
 
@@ -312,6 +332,7 @@ export default function App() {
         shoppingListEnabled,
         shoppingList,
         autoReadEnabled,
+        zoomPercent,
       };
       window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(payload));
     } catch {
@@ -329,7 +350,25 @@ export default function App() {
     shoppingListEnabled,
     shoppingList,
     autoReadEnabled,
+    zoomPercent,
   ]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.fontSize = zoomPercent === 100 ? '' : `${(16 * zoomPercent) / 100}px`;
+    return () => {
+      root.style.fontSize = '';
+    };
+  }, [zoomPercent]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(min-width: 1400px)');
+    const handleChange = () => setIsWideDesktop(mq.matches);
+    handleChange();
+    mq.addEventListener('change', handleChange);
+    return () => mq.removeEventListener('change', handleChange);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -392,6 +431,34 @@ export default function App() {
     if (budgetMode === 'none') return null;
     return walletTotal;
   }, [budgetMode, walletTotal]);
+
+  const isWalletEmpty = toCents(walletTotal) <= 0;
+  const isOverBudget =
+    activeBudget !== null && toCents(basketTotal) > toCents(activeBudget);
+
+  useEffect(() => {
+    const currentCents = toCents(basketTotal);
+    const prevCents = prevBasketCentsRef.current;
+    prevBasketCentsRef.current = currentCents;
+
+    if (stage !== 'shop') {
+      setBudgetModalOpen(false);
+      return;
+    }
+
+    if (
+      !isWalletEmpty &&
+      activeBudget !== null &&
+      currentCents > toCents(activeBudget) &&
+      currentCents > prevCents
+    ) {
+      setBudgetModalOpen(true);
+    }
+  }, [basketTotal, activeBudget, isWalletEmpty, stage]);
+
+  useEffect(() => {
+    setShopProceedError('');
+  }, [basket, shoppingList, shoppingListEnabled, activeBudget, walletTotal, stage]);
 
   const handleToggleProductEnabled = (id: string) => {
     const targetProduct = products.find((p) => p.id === id);
@@ -868,6 +935,7 @@ export default function App() {
     setShoppingListEnabled(false);
     setShoppingList({});
     setAutoReadEnabled(false);
+    setZoomPercent(100);
     if (stage !== 'shop') {
       stopSpeech();
       setBasket({});
@@ -881,8 +949,58 @@ export default function App() {
     }
   };
 
+  const handleShopProceed = () => {
+    if (isWalletEmpty) {
+      setShopProceedError(
+        'Το πορτοφόλι είναι άδειο! Ζήτησε από τον εκπαιδευτικό να προσθέσει χρήματα.'
+      );
+      return;
+    }
+    if (isOverBudget) {
+      setBudgetModalOpen(true);
+      return;
+    }
+
+    const listProducts = visibleProducts.filter((p) => (shoppingList[p.id] || 0) > 0);
+    const hasActiveList = shoppingListEnabled && listProducts.length > 0;
+    if (hasActiveList) {
+      const missing = listProducts.filter((p) => (basket[p.id] || 0) < (shoppingList[p.id] || 0));
+      const tooMany = listProducts.filter((p) => (basket[p.id] || 0) > (shoppingList[p.id] || 0));
+      const chosenProducts = products.filter((p) => (basket[p.id] || 0) > 0);
+      const extras = chosenProducts.filter((p) => (shoppingList[p.id] || 0) === 0);
+
+      if (missing.length > 0) {
+        setShopProceedError(
+          `Λείπουν από τη λίστα: ${missing.map((p) => p.name).join(', ')}.`
+        );
+        return;
+      }
+      if (tooMany.length > 0) {
+        setShopProceedError(
+          `Έβαλες παραπάνω: ${tooMany.map((p) => p.name).join(', ')}.`
+        );
+        return;
+      }
+      if (extras.length > 0) {
+        setShopProceedError(
+          `Δεν είναι στη λίστα: ${extras.map((p) => p.name).join(', ')}.`
+        );
+        return;
+      }
+    }
+
+    setShopProceedError('');
+    if (totalBasketItems <= 1) {
+      navigateToStage('payment');
+      return;
+    }
+    navigateToStage('calculation');
+  };
+
   const isFocusMode = stage !== 'shop';
   const showRightWallet = stage !== 'payment';
+  const showExternalBasket = stage === 'shop' && !isWideDesktop;
+  const showRightColumn = showRightWallet || showExternalBasket;
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--canvas)]">
@@ -890,17 +1008,21 @@ export default function App() {
 
       <AutoReadProvider enabled={autoReadEnabled}>
         <main
-          className={`mx-auto mb-14 w-[min(1440px,calc(100%-24px))] flex-1 sm:w-[min(1440px,calc(100%-36px))] 2xl:w-[min(1640px,calc(100%-40px))] ${
+          className={`mx-auto mb-12 w-full max-w-[1640px] flex-1 px-3 sm:px-5 lg:px-6 ${
             isFocusMode ? 'mt-4 sm:mt-6' : 'mt-6'
           }`}
         >
           <div
             ref={focusTopRef}
-            className={`scroll-mt-4 grid grid-cols-1 items-start gap-5 md:grid-cols-[236px_minmax(0,1fr)] ${
-              showRightWallet ? 'lg:grid-cols-[236px_minmax(0,1fr)_268px]' : ''
+            className={`scroll-mt-4 grid grid-cols-1 items-start gap-4 lg:gap-5 md:grid-cols-[clamp(190px,13.25rem,235px)_minmax(0,1fr)] ${
+              showRightColumn
+                ? showExternalBasket
+                  ? 'lg:grid-cols-[clamp(190px,13.25rem,240px)_minmax(0,1fr)_clamp(225px,16.5rem,285px)]'
+                  : 'lg:grid-cols-[clamp(190px,13.25rem,240px)_minmax(0,1fr)_clamp(215px,16rem,275px)]'
+                : ''
             }`}
           >
-            <aside className="flex flex-col gap-3.5 md:sticky md:top-5">
+            <aside className="flex min-w-0 flex-col gap-3.5 md:sticky md:top-5">
               <AccessibilityPanel
                 speechSupported={speechSupported}
                 voiceStatus={voiceStatus}
@@ -945,12 +1067,14 @@ export default function App() {
                 onDeleteSharedProduct={handleDeleteSharedProduct}
                 onCreateCategory={handleCreateCategory}
                 onDeleteCategory={handleDeleteCategory}
+                zoomPercent={zoomPercent}
+                onZoomChange={(next) => setZoomPercent(normalizeZoomPercent(next))}
               />
 
               <StepBar stage={stage} />
             </aside>
 
-            <div className="min-w-0">
+            <div className="min-w-0 @container">
               {stage === 'shop' && (
                 <AutoReadScope active={stage === 'shop'}>
                   <ShopStage
@@ -960,23 +1084,20 @@ export default function App() {
                     categories={categories}
                     basket={basket}
                     basketHistory={basketHistory}
-                    basketTotal={basketTotal}
-                    walletTotal={walletTotal}
                     activeBudget={activeBudget}
+                    isOverBudget={isOverBudget}
+                    isWalletEmpty={isWalletEmpty}
                     shoppingListEnabled={shoppingListEnabled}
                     shoppingList={shoppingList}
+                    showInlineBasket={isWideDesktop}
+                    proceedError={shopProceedError}
+                    budgetModalOpen={budgetModalOpen}
+                    onCloseBudgetModal={() => setBudgetModalOpen(false)}
                     onAddProduct={handleAddProduct}
                     onChangeQuantity={handleChangeQuantity}
                     onRemoveProduct={handleRemoveProduct}
                     onUndoProduct={handleUndoProduct}
-                    onProceedToCalculation={() => {
-                      if (toCents(walletTotal) <= 0) return;
-                      if (totalBasketItems <= 1) {
-                        navigateToStage('payment');
-                        return;
-                      }
-                      navigateToStage('calculation');
-                    }}
+                    onProceedToCalculation={handleShopProceed}
                   />
                 </AutoReadScope>
               )}
@@ -1069,19 +1190,44 @@ export default function App() {
               )}
             </div>
 
-            {showRightWallet && (
-              <StudentWalletSidebar
-                wallet={customWallet}
-                showTotal={showWalletTotal}
-                canQuickEdit={stage === 'shop'}
-                onAdjustWallet={(denom, delta) =>
-                  setCustomWallet((prev) => ({
-                    ...prev,
-                    [denom]: Math.max(0, (prev[denom] || 0) + delta),
-                  }))
-                }
-                onClearWallet={() => setCustomWallet({ ...DEFAULT_CUSTOM_WALLET })}
-              />
+            {showRightColumn && (
+              <div
+                className={`flex min-w-0 flex-col gap-5 md:col-start-2 lg:col-start-auto ${
+                  !showExternalBasket ? 'lg:sticky lg:top-5' : ''
+                }`}
+              >
+                {showRightWallet && (
+                  <StudentWalletSidebar
+                    wallet={customWallet}
+                    showTotal={showWalletTotal}
+                    canQuickEdit={stage === 'shop'}
+                    sticky={false}
+                    compactMaxHeight={showExternalBasket}
+                    onAdjustWallet={(denom, delta) =>
+                      setCustomWallet((prev) => ({
+                        ...prev,
+                        [denom]: Math.max(0, (prev[denom] || 0) + delta),
+                      }))
+                    }
+                    onClearWallet={() => setCustomWallet({ ...DEFAULT_CUSTOM_WALLET })}
+                  />
+                )}
+                {showExternalBasket && (
+                  <ShopBasketCard
+                    allProducts={products}
+                    basket={basket}
+                    basketHistory={basketHistory}
+                    activeBudget={activeBudget}
+                    isOverBudget={isOverBudget}
+                    isWalletEmpty={isWalletEmpty}
+                    proceedError={shopProceedError}
+                    onChangeQuantity={handleChangeQuantity}
+                    onRemoveProduct={handleRemoveProduct}
+                    onUndoProduct={handleUndoProduct}
+                    onProceed={handleShopProceed}
+                  />
+                )}
+              </div>
             )}
           </div>
         </main>
@@ -1093,10 +1239,6 @@ export default function App() {
         onCancel={() => setRestartOpen(false)}
         onConfirm={handleConfirmRestart}
       />
-
-      <footer className="px-5 pb-7 text-center text-[0.84rem] font-semibold text-[var(--muted)]">
-        Εκπαιδευτική προσομοίωση · Δεν χρησιμοποιούνται πραγματικά χρήματα
-      </footer>
     </div>
   );
 }

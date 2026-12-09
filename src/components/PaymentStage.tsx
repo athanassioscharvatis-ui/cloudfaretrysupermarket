@@ -401,12 +401,12 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
 
     return (
       <section id="paymentStage" className="stage stage-focus-enter">
-        <div className="surface-shadow mb-5 flex flex-col items-start justify-between gap-4 rounded-[20px] border border-[var(--line)] bg-[var(--surface)] px-5 py-4 shadow-[0_10px_28px_rgba(38,49,88,0.06)] sm:flex-row sm:items-center sm:px-6">
-          <div>
+        <div className="surface-shadow mb-5 flex flex-col items-start justify-between gap-4 rounded-[1.25rem] border border-[var(--line)] bg-[var(--surface)] px-5 py-4 shadow-[0_10px_28px_rgba(38,49,88,0.06)] sm:flex-row sm:items-center sm:px-6">
+          <div className="min-w-0">
             <h2
               ref={headingRef}
               tabIndex={-1}
-              className="mb-1 text-[clamp(1.65rem,3.2vw,2.35rem)] font-black tracking-[-0.035em] [text-wrap:balance]"
+              className="mb-1 text-[clamp(1.35rem,1.2rem+1.2vw,2.15rem)] font-black tracking-[-0.035em] [text-wrap:balance]"
             >
               3. Πλήρωσε στο ταμείο
             </h2>
@@ -422,14 +422,14 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
             type="button"
             onClick={onBackToCalculation}
             aria-label="Επιστροφή στο προηγούμενο βήμα χωρίς να χαθεί η πρόοδος"
-            className="min-h-[46px] w-full shrink-0 whitespace-nowrap rounded-xl border border-[var(--line)] bg-[#f8faff] px-4 py-2 text-[0.94rem] font-black text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.05)] transition hover:border-[var(--brand)]/40 hover:bg-[var(--brand-soft)] sm:w-auto"
+            className="min-h-[2.875rem] w-full shrink-0 rounded-xl border border-[var(--line)] bg-[#f8faff] px-4 py-2 text-center text-[0.94rem] font-black text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.05)] transition hover:border-[var(--brand)]/40 hover:bg-[var(--brand-soft)] sm:w-auto"
           >
             {backButtonLabel}
           </button>
         </div>
 
-        <div className="surface-shadow mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[var(--line)] border-t-[5px] border-t-[var(--yellow)] bg-[var(--surface)] px-5 py-4 shadow-[0_10px_28px_rgba(38,49,88,0.06)] sm:px-6">
-          <div>
+        <div className="surface-shadow mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[1.25rem] border border-[var(--line)] border-t-[5px] border-t-[var(--yellow)] bg-[var(--surface)] px-5 py-4 shadow-[0_10px_28px_rgba(38,49,88,0.06)] sm:px-6">
+          <div className="min-w-0">
             <h3 className="m-0 text-[1.1rem] font-black text-[var(--ink)]">
               🧾 Ταμείο · Κόστος αγοράς
             </h3>
@@ -441,15 +441,15 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                 : 'Σύγκρινε τα χρήματα του πορτοφολιού σου με αυτό το ποσό.'}
             </p>
           </div>
-          <strong className="rounded-xl bg-[var(--warn-bg)] px-4 py-2 text-[2rem] font-black leading-none tabular-nums text-[var(--brand-dark)] ring-1 ring-[var(--warn-border)]">
+          <strong className="shrink-0 rounded-xl bg-[var(--warn-bg)] px-4 py-2 text-[clamp(1.45rem,1.25rem+0.9vw,2rem)] font-black leading-none tabular-nums text-[var(--brand-dark)] ring-1 ring-[var(--warn-border)]">
             {formatEuro(total)}
           </strong>
         </div>
 
-        <div className="surface-shadow focus-panel rounded-[20px] border border-[var(--line)] bg-[var(--surface)] p-5 shadow-[0_18px_50px_rgba(38,49,88,0.09)] sm:p-6">
+        <div className="@container surface-shadow focus-panel rounded-[1.25rem] border border-[var(--line)] bg-[var(--surface)] p-4 shadow-[0_18px_50px_rgba(38,49,88,0.09)] sm:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="flex h-[52px] w-[66px] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--line)] bg-white p-1 shadow-[0_2px_6px_rgba(38,49,88,0.06)]">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-[3.25rem] w-[4.125rem] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--line)] bg-white p-1 shadow-[0_2px_6px_rgba(38,49,88,0.06)]">
                 <img
                   src={walletImg}
                   alt=""
@@ -485,7 +485,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
               <button
                 type="button"
                 onClick={onBackToShop}
-                className="mt-3 min-h-[48px] w-full rounded-xl bg-[var(--brand)] px-4 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(66,99,235,0.2)] transition hover:bg-[var(--brand-dark)]"
+                className="mt-3 min-h-[3rem] w-full rounded-xl bg-[var(--brand)] px-4 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(66,99,235,0.2)] transition hover:bg-[var(--brand-dark)]"
               >
                 ← Πίσω στις αγορές για αλλαγή καλαθιού
               </button>
@@ -495,7 +495,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
               className={
                 walletPieces.length === 1
                   ? 'flex justify-center'
-                  : 'grid grid-cols-2 gap-3 sm:grid-cols-3'
+                  : 'grid grid-cols-2 gap-3 @min-[34rem]:grid-cols-3'
               }
               aria-label="Χρήματα στο πορτοφόλι"
             >
@@ -525,7 +525,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                           ? `${speechLabel} — μπήκε για πληρωμή`
                           : `Βάλε ${speechLabel} για πληρωμή`
                       }
-                      className={`flex min-h-[185px] flex-col items-center justify-center gap-2 rounded-2xl border-2 px-2.5 py-3.5 transition ${
+                      className={`flex h-full min-h-[11rem] flex-col items-center justify-center gap-2 rounded-2xl border-2 px-2.5 py-3.5 text-center transition ${
                         isSelected
                           ? 'cursor-default border-dashed border-[#cbd5e1] bg-white/55 opacity-45'
                           : 'cursor-grab border-[#dde2ef] bg-[#fbfdfc] hover:-translate-y-0.5 hover:border-[var(--brand)] hover:bg-[#f4f1ff] active:cursor-grabbing'
@@ -538,7 +538,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                         {formatEuro(piece.denom)}
                       </span>
                       <small
-                        className={`text-[0.88rem] font-extrabold ${
+                        className={`text-[0.88rem] font-extrabold leading-tight ${
                           isSelected ? 'text-[var(--success)]' : 'text-[var(--muted)]'
                         }`}
                       >
@@ -571,7 +571,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                           ? `${speechLabel} — μπήκε στα κουτάκια μέτρησης`
                           : `Βάλε ${speechLabel} στα κουτάκια μέτρησης`
                       }
-                      className={`flex min-h-[178px] flex-col items-center justify-center gap-2 rounded-2xl border-2 px-2.5 py-3 transition ${
+                      className={`flex h-full min-h-[10.75rem] flex-col items-center justify-center gap-2 rounded-2xl border-2 px-2.5 py-3 text-center transition ${
                         isCounted
                           ? 'cursor-default border-dashed border-[#cbd5e1] bg-white/55 opacity-45'
                           : 'cursor-grab border-[#dde2ef] bg-[#fbfdfc] hover:-translate-y-0.5 hover:border-[var(--brand)] hover:bg-[#f4f1ff] active:cursor-grabbing'
@@ -584,7 +584,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                         {formatEuro(piece.denom)}
                       </span>
                       <small
-                        className={`text-[0.86rem] font-extrabold ${
+                        className={`text-[0.86rem] font-extrabold leading-tight ${
                           isCounted ? 'text-[var(--success)]' : 'text-[var(--muted)]'
                         }`}
                       >
@@ -597,8 +597,8 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                 return (
                   <div
                     key={piece.id}
-                    className={`flex min-h-[168px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-[#dde2ef] bg-[#fbfdfc] px-2.5 py-3 ${
-                      walletPieces.length === 1 ? 'w-full max-w-[240px]' : ''
+                    className={`flex min-h-[10.5rem] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-[#dde2ef] bg-[#fbfdfc] px-2.5 py-3 ${
+                      walletPieces.length === 1 ? 'w-full max-w-[15rem]' : ''
                     }`}
                   >
                     <div className="flex w-full items-center justify-center rounded-xl bg-white/85 px-2 py-1.5 ring-1 ring-inset ring-slate-200/70">
@@ -631,7 +631,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                         <button
                           type="button"
                           onClick={handleClearCount}
-                          className="min-h-[38px] rounded-lg border border-[var(--line)] bg-white px-2.5 py-1 text-[0.8rem] font-black text-[var(--muted)] transition hover:bg-[#eef1f8]"
+                          className="min-h-[2.375rem] rounded-lg border border-[var(--line)] bg-white px-2.5 py-1 text-[0.8rem] font-black text-[var(--muted)] transition hover:bg-[#eef1f8]"
                         >
                           ↺ Άδειασε
                         </button>
@@ -640,13 +640,13 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                       <div
                         role="group"
                         aria-label="Διάταξη μέτρησης πορτοφολιού"
-                        className="inline-flex rounded-xl border border-[var(--line)] bg-white p-1"
+                        className="inline-flex flex-wrap rounded-xl border border-[var(--line)] bg-white p-1"
                       >
                         <button
                           type="button"
                           aria-pressed={countLayoutMode === 'horizontal'}
                           onClick={() => setCountLayoutMode('horizontal')}
-                          className={`min-h-[38px] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
+                          className={`min-h-[2.375rem] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
                             countLayoutMode === 'horizontal'
                               ? 'bg-[var(--brand-soft)] text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.08)]'
                               : 'text-[var(--muted)] hover:text-[var(--ink)]'
@@ -658,7 +658,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                           type="button"
                           aria-pressed={countLayoutMode === 'vertical'}
                           onClick={() => setCountLayoutMode('vertical')}
-                          className={`min-h-[38px] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
+                          className={`min-h-[2.375rem] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
                             countLayoutMode === 'vertical'
                               ? 'bg-[var(--brand-soft)] text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.08)]'
                               : 'text-[var(--muted)] hover:text-[var(--ink)]'
@@ -702,9 +702,9 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                               onClick={() => removePieceFromCount(entry.id)}
                               aria-label={`${getDenominationSpeechLabel(entry.denom)} — πάτησε για αφαίρεση από το μέτρημα`}
                               title="Πάτησε για αφαίρεση"
-                              className="flex min-h-[76px] min-w-[116px] flex-col items-center justify-center gap-1 rounded-xl border-2 border-[var(--brand)] bg-[#f8faff] px-2.5 py-2 text-[var(--brand-dark)] transition hover:bg-[#eef2ff]"
+                              className="flex min-h-[4.75rem] min-w-[7.25rem] flex-col items-center justify-center gap-1 rounded-xl border-2 border-[var(--brand)] bg-[#f8faff] px-2.5 py-2 text-[var(--brand-dark)] transition hover:bg-[#eef2ff]"
                             >
-                              <div className="w-[84px]">
+                              <div className="w-[5.25rem]">
                                 <EuroVisual value={entry.denom} size="compact" />
                               </div>
                               <span className="text-[1rem] font-black leading-none tabular-nums">
@@ -725,7 +725,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                               </span>
                             )}
                             <div
-                              className={`flex min-h-[76px] min-w-[144px] items-center justify-center rounded-xl border-2 border-dashed px-3.5 py-2 text-center text-[0.92rem] font-extrabold transition ${
+                              className={`flex min-h-[4.75rem] min-w-[9rem] items-center justify-center rounded-xl border-2 border-dashed px-3.5 py-2 text-center text-[0.92rem] font-extrabold transition ${
                                 isDragOverCountTray
                                   ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-dark)]'
                                   : 'border-[#94a3b8] bg-[#f8faff] text-[var(--muted)]'
@@ -741,33 +741,31 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                         )}
 
                         {countEntries.length > 0 && (
-                          <>
+                          <div className="flex shrink-0 items-center gap-2.5">
                             <span
                               className="text-[1.6rem] font-black text-[var(--ink)]"
                               aria-hidden="true"
                             >
                               =
                             </span>
-                            <div className="flex items-center gap-2">
-                              <input
-                                id="walletTotalCheckInput"
-                                type="text"
-                                inputMode="decimal"
-                                placeholder="?"
-                                aria-label="Σύνολο χρημάτων στο πορτοφόλι σε ευρώ"
-                                value={walletTotalInput}
-                                onChange={(e) => {
-                                  const raw = e.target.value;
-                                  if (!/^[0-9.,]*$/.test(raw)) return;
-                                  setWalletTotalInput(raw);
-                                  setAffordabilityStatus('pending');
-                                  setAffordFeedback(null);
-                                }}
-                                className="min-h-[68px] w-[112px] rounded-xl border-2 border-[var(--brand)] bg-white px-3 py-2 text-center text-[1.4rem] font-black tabular-nums text-[var(--brand-dark)]"
-                              />
-                              <span className="text-[1.4rem] font-black text-[var(--ink)]">€</span>
-                            </div>
-                          </>
+                            <input
+                              id="walletTotalCheckInput"
+                              type="text"
+                              inputMode="decimal"
+                              placeholder="?"
+                              aria-label="Σύνολο χρημάτων στο πορτοφόλι σε ευρώ"
+                              value={walletTotalInput}
+                              onChange={(e) => {
+                                const raw = e.target.value;
+                                if (!/^[0-9.,]*$/.test(raw)) return;
+                                setWalletTotalInput(raw);
+                                setAffordabilityStatus('pending');
+                                setAffordFeedback(null);
+                              }}
+                              className="min-h-[4.25rem] w-[7.25rem] rounded-xl border-2 border-[var(--brand)] bg-white px-3 py-2 text-center text-[1.4rem] font-black tabular-nums text-[var(--brand-dark)]"
+                            />
+                            <span className="text-[1.4rem] font-black text-[var(--ink)]">€</span>
+                          </div>
                         )}
                       </div>
                     </div>
@@ -873,12 +871,12 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                   {needsWalletCount ? 2 : 1}. Σου φτάνουν τα χρήματα για να πληρώσεις (Κόστος:{' '}
                   {formatEuro(total)});
                 </p>
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2.5 @min-[26rem]:grid-cols-2">
                   <button
                     type="button"
                     aria-pressed={affordChoice === 'yes'}
                     onClick={() => handleCheckAffordability('yes')}
-                    className={`min-h-[52px] rounded-xl border-2 px-4 py-2.5 text-[0.98rem] font-black transition ${
+                    className={`flex h-full min-h-[3.375rem] items-center justify-center rounded-xl border-2 px-4 py-2.5 text-center text-[0.98rem] font-black leading-snug transition ${
                       affordChoice === 'yes'
                         ? 'border-[var(--warn-border)] bg-[var(--warn-bg)] text-[var(--warn-text)] shadow-[inset_0_0_0_1px_var(--warn-border)]'
                         : 'border-[var(--line)] bg-white text-[var(--ink)] hover:border-[var(--brand)]/50'
@@ -890,7 +888,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                     type="button"
                     aria-pressed={affordChoice === 'no'}
                     onClick={() => handleCheckAffordability('no')}
-                    className={`min-h-[52px] rounded-xl border-2 px-4 py-2.5 text-[0.98rem] font-black transition ${
+                    className={`flex h-full min-h-[3.375rem] items-center justify-center rounded-xl border-2 px-4 py-2.5 text-center text-[0.98rem] font-black leading-snug transition ${
                       affordChoice === 'no'
                         ? 'border-[var(--warn-border)] bg-[var(--warn-bg)] text-[var(--warn-text)] shadow-[inset_0_0_0_1px_var(--warn-border)]'
                         : 'border-[var(--line)] bg-white text-[var(--ink)] hover:border-[var(--brand)]/50'
@@ -905,7 +903,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                 <button
                   type="button"
                   onClick={onBackToShop}
-                  className="mt-3 min-h-[48px] w-full rounded-xl bg-[var(--success)] px-4 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(21,128,61,0.2)] transition hover:bg-[#166534]"
+                  className="mt-3 min-h-[3rem] w-full rounded-xl bg-[var(--success)] px-4 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(21,128,61,0.2)] transition hover:bg-[#166534]"
                 >
                   ← Πίσω στις αγορές για αλλαγή καλαθιού
                 </button>
@@ -951,13 +949,13 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                   <div
                     role="group"
                     aria-label="Διάταξη πληρωμής"
-                    className="inline-flex rounded-xl border border-[var(--line)] bg-[#f3f5fc] p-1"
+                    className="inline-flex flex-wrap rounded-xl border border-[var(--line)] bg-[#f3f5fc] p-1"
                   >
                     <button
                       type="button"
                       aria-pressed={layoutMode === 'horizontal'}
                       onClick={() => setLayoutMode('horizontal')}
-                      className={`min-h-[38px] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
+                      className={`min-h-[2.375rem] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
                         layoutMode === 'horizontal'
                           ? 'bg-white text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.08)]'
                           : 'text-[var(--muted)] hover:text-[var(--ink)]'
@@ -969,7 +967,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                       type="button"
                       aria-pressed={layoutMode === 'vertical'}
                       onClick={() => setLayoutMode('vertical')}
-                      className={`min-h-[38px] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
+                      className={`min-h-[2.375rem] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
                         layoutMode === 'vertical'
                           ? 'bg-white text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.08)]'
                           : 'text-[var(--muted)] hover:text-[var(--ink)]'
@@ -1012,9 +1010,9 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                             onClick={() => removePieceFromPayment(entry.id)}
                             aria-label={`${getDenominationSpeechLabel(entry.denom)} — πάτησε για αφαίρεση από την πληρωμή`}
                             title="Πάτησε για αφαίρεση"
-                            className="flex min-h-[76px] min-w-[116px] flex-col items-center justify-center gap-1 rounded-xl border-2 border-[var(--brand)] bg-white px-2.5 py-2 text-[var(--brand-dark)] transition hover:bg-[#eef2ff]"
+                            className="flex min-h-[4.75rem] min-w-[7.25rem] flex-col items-center justify-center gap-1 rounded-xl border-2 border-[var(--brand)] bg-white px-2.5 py-2 text-[var(--brand-dark)] transition hover:bg-[#eef2ff]"
                           >
-                            <div className="w-[84px]">
+                            <div className="w-[5.25rem]">
                               <EuroVisual value={entry.denom} size="compact" />
                             </div>
                             <span className="text-[1rem] font-black leading-none tabular-nums">
@@ -1035,7 +1033,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                             </span>
                           )}
                           <div
-                            className={`flex min-h-[76px] min-w-[144px] items-center justify-center rounded-xl border-2 border-dashed px-3.5 py-2 text-center text-[0.92rem] font-extrabold transition ${
+                            className={`flex min-h-[4.75rem] min-w-[9rem] items-center justify-center rounded-xl border-2 border-dashed px-3.5 py-2 text-center text-[0.92rem] font-extrabold transition ${
                               isDragOverTray
                                 ? 'border-[var(--brand)] bg-white text-[var(--brand-dark)]'
                                 : 'border-[#94a3b8] bg-white/80 text-[var(--muted)]'
@@ -1051,32 +1049,30 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                       )}
 
                       {needsPaymentSum && (
-                        <>
+                        <div className="flex shrink-0 items-center gap-2.5">
                           <span
                             className="text-[1.6rem] font-black text-[var(--ink)]"
                             aria-hidden="true"
                           >
                             =
                           </span>
-                          <div className="flex items-center gap-2">
-                            <input
-                              id="paymentSumInput"
-                              type="text"
-                              inputMode="decimal"
-                              placeholder="?"
-                              aria-label="Σύνολο χρημάτων που επέλεξες σε ευρώ"
-                              value={sumInput}
-                              onChange={(e) => {
-                                const raw = e.target.value;
-                                if (!/^[0-9.,]*$/.test(raw)) return;
-                                setSumInput(raw);
-                                setFeedback(null);
-                              }}
-                              className="min-h-[68px] w-[112px] rounded-xl border-2 border-[var(--brand)] bg-white px-3 py-2 text-center text-[1.4rem] font-black tabular-nums text-[var(--brand-dark)]"
-                            />
-                            <span className="text-[1.4rem] font-black text-[var(--ink)]">€</span>
-                          </div>
-                        </>
+                          <input
+                            id="paymentSumInput"
+                            type="text"
+                            inputMode="decimal"
+                            placeholder="?"
+                            aria-label="Σύνολο χρημάτων που επέλεξες σε ευρώ"
+                            value={sumInput}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              if (!/^[0-9.,]*$/.test(raw)) return;
+                              setSumInput(raw);
+                              setFeedback(null);
+                            }}
+                            className="min-h-[4.25rem] w-[7.25rem] rounded-xl border-2 border-[var(--brand)] bg-white px-3 py-2 text-center text-[1.4rem] font-black tabular-nums text-[var(--brand-dark)]"
+                          />
+                          <span className="text-[1.4rem] font-black text-[var(--ink)]">€</span>
+                        </div>
                       )}
                     </div>
                   </div>
@@ -1186,14 +1182,14 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                     type="button"
                     onClick={handleUndoMoney}
                     disabled={history.length === 0}
-                    className="min-h-[48px] rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-4 py-2.5 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="min-h-[3rem] w-full rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-4 py-2.5 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0] disabled:cursor-not-allowed disabled:opacity-50 @min-[24rem]:w-auto"
                   >
                     ↶ Αναίρεση τελευταίου
                   </button>
                   <button
                     type="button"
                     onClick={handleClearMoney}
-                    className="min-h-[48px] rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-4 py-2.5 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0]"
+                    className="min-h-[3rem] w-full rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-4 py-2.5 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0] @min-[24rem]:w-auto"
                   >
                     Καθάρισε τα χρήματα
                   </button>
@@ -1204,7 +1200,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                 <button
                   type="button"
                   onClick={handleCheckPayment}
-                  className="min-h-[50px] w-full rounded-xl bg-[var(--brand)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(66,99,235,0.2)] transition hover:bg-[var(--brand-dark)] sm:w-auto sm:min-w-[220px]"
+                  className="min-h-[3.125rem] w-full rounded-xl bg-[var(--brand)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(66,99,235,0.2)] transition hover:bg-[var(--brand-dark)] @min-[24rem]:w-auto @min-[24rem]:min-w-[13.75rem]"
                 >
                   {needsPaymentAssembly ? 'Πλήρωσα' : `Πλήρωσα (${formatEuro(walletTotal)})`}
                 </button>

@@ -2,25 +2,37 @@ interface HeaderProps {
   onRestartClick: () => void;
 }
 
+const APP_LOGO_URL = '/assets/aistudio/Supermarket_Cart_and_Euro_Savings_Badge_9eeec470.png';
+
 export function Header({ onRestartClick }: HeaderProps) {
   return (
-    <header className="relative flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-b-[26px] bg-gradient-to-br from-[#263fba] via-[#4263eb] to-[#7c4ce0] px-5 py-5 text-white shadow-[0_12px_32px_rgba(38,63,186,0.18)] sm:px-10 lg:px-[max(4vw,calc((100vw-1260px)/2))] lg:py-6">
+    <header className="relative flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-b-[1.625rem] bg-gradient-to-br from-[#263fba] via-[#4263eb] to-[#7c4ce0] px-5 py-4 text-white shadow-[0_12px_32px_rgba(38,63,186,0.18)] sm:px-8 lg:px-[max(2.5rem,calc((100vw-80rem)/2))] lg:py-5">
       <div
-        className="decorative-rings pointer-events-none absolute -bottom-28 right-[13%] h-[260px] w-[260px] rounded-full border border-white/15 shadow-[0_0_0_36px_rgba(255,255,255,0.045),0_0_0_78px_rgba(255,255,255,0.035)]"
+        className="decorative-rings pointer-events-none absolute -bottom-28 right-[13%] h-[16.25rem] w-[16.25rem] rounded-full border border-white/15 shadow-[0_0_0_2.25rem_rgba(255,255,255,0.045),0_0_0_4.875rem_rgba(255,255,255,0.035)]"
         aria-hidden="true"
       />
-      <div className="relative z-10 max-w-2xl">
-        <h1 className="m-0 text-[clamp(1.75rem,4vw,2.9rem)] font-black leading-tight tracking-[-0.035em] [text-wrap:balance]">
-          🛒 Το σουπερμάρκετ
-        </h1>
-        <p className="mt-1 text-[0.95rem] font-semibold text-white/90 sm:text-[1.05rem]">
-          Κάνω αγορές · Υπολογίζω · Πληρώνω · Βρίσκω τα ρέστα
-        </p>
+      <div className="relative z-10 flex min-w-0 max-w-3xl items-center gap-4 sm:gap-5">
+        <div className="flex h-[4.75rem] w-[4.75rem] shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-0.5 shadow-[0_6px_18px_rgba(15,23,42,0.22)] sm:h-[5.75rem] sm:w-[5.75rem] lg:h-[6.5rem] lg:w-[6.5rem]">
+          <img
+            src={APP_LOGO_URL}
+            alt="Λογότυπο Το σουπερμάρκετ"
+            className="h-full w-full object-contain"
+            draggable={false}
+          />
+        </div>
+        <div className="min-w-0">
+          <h1 className="m-0 text-[clamp(1.45rem,1.25rem+1.6vw,2.6rem)] font-black leading-tight tracking-[-0.03em] [text-wrap:balance]">
+            Το σουπερμάρκετ
+          </h1>
+          <p className="mt-0.5 mb-0 text-[0.92rem] font-semibold text-white/90 sm:text-[1.02rem]">
+            Κάνω αγορές · Υπολογίζω · Πληρώνω · Βρίσκω τα ρέστα
+          </p>
+        </div>
       </div>
       <button
         type="button"
         onClick={onRestartClick}
-        className="relative z-10 min-h-[46px] shrink-0 whitespace-nowrap rounded-xl border border-white/35 bg-white/15 px-5 py-2.5 text-[0.95rem] font-black text-white transition hover:bg-white/25"
+        className="relative z-10 min-h-[2.875rem] shrink-0 whitespace-nowrap rounded-xl border border-white/35 bg-white/15 px-5 py-2.5 text-[0.95rem] font-black text-white transition hover:bg-white/25"
       >
         ↻ Νέα αγορά
       </button>

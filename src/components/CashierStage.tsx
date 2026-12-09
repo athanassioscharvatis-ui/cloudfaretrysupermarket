@@ -309,12 +309,12 @@ export const CashierStage = forwardRef<HTMLHeadingElement, CashierStageProps>(
 
     return (
       <section id="cashierStage" className="stage stage-focus-enter">
-        <div className="surface-shadow mb-5 flex flex-col items-start justify-between gap-4 rounded-[20px] border border-[var(--line)] bg-[var(--surface)] px-5 py-4 shadow-[0_10px_28px_rgba(38,49,88,0.06)] sm:flex-row sm:items-center sm:px-6">
-          <div>
+        <div className="surface-shadow mb-5 flex flex-col items-start justify-between gap-4 rounded-[1.25rem] border border-[var(--line)] bg-[var(--surface)] px-5 py-4 shadow-[0_10px_28px_rgba(38,49,88,0.06)] sm:flex-row sm:items-center sm:px-6">
+          <div className="min-w-0">
             <h2
               ref={headingRef}
               tabIndex={-1}
-              className="mb-1 text-[clamp(1.65rem,3.2vw,2.35rem)] font-black tracking-[-0.035em] [text-wrap:balance]"
+              className="mb-1 text-[clamp(1.35rem,1.2rem+1.2vw,2.15rem)] font-black tracking-[-0.035em] [text-wrap:balance]"
             >
               5. Έλεγξε τα ρέστα του ταμία
             </h2>
@@ -326,13 +326,13 @@ export const CashierStage = forwardRef<HTMLHeadingElement, CashierStageProps>(
             type="button"
             onClick={onBackToChange}
             aria-label="Επιστροφή στον υπολογισμό ρέστων"
-            className="min-h-[46px] w-full shrink-0 whitespace-nowrap rounded-xl border border-[var(--line)] bg-[#f8faff] px-4 py-2 text-[0.94rem] font-black text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.05)] transition hover:border-[var(--brand)]/40 hover:bg-[var(--brand-soft)] sm:w-auto"
+            className="min-h-[2.875rem] w-full shrink-0 rounded-xl border border-[var(--line)] bg-[#f8faff] px-4 py-2 text-center text-[0.94rem] font-black text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.05)] transition hover:border-[var(--brand)]/40 hover:bg-[var(--brand-soft)] sm:w-auto"
           >
             ← Πίσω στα ρέστα
           </button>
         </div>
 
-        <div className="surface-shadow focus-panel mx-auto max-w-[740px] rounded-[20px] border border-[var(--line)] bg-[var(--surface)] p-5 shadow-[0_18px_50px_rgba(38,49,88,0.09)] sm:p-7">
+        <div className="@container surface-shadow focus-panel mx-auto max-w-[48rem] rounded-[1.25rem] border border-[var(--line)] bg-[var(--surface)] p-4 shadow-[0_18px_50px_rgba(38,49,88,0.09)] sm:p-7">
           <p className="mb-4 text-[var(--muted)]">
             Έπρεπε να πάρεις{' '}
             <strong className="text-[var(--brand-dark)]">{formatEuro(change)}</strong>.{' '}
@@ -357,7 +357,7 @@ export const CashierStage = forwardRef<HTMLHeadingElement, CashierStageProps>(
               className="mb-5 flex justify-center rounded-2xl border border-[#dde2ef] bg-[#f7f9ff] p-4"
               aria-label={`Ο ταμίας σου έδωσε ${getDenominationSpeechLabel(cashierOffer.items[0])}`}
             >
-              <div className="flex min-h-[168px] w-full max-w-[240px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-[#dde2ef] bg-white px-4 py-3 shadow-[0_4px_14px_rgba(38,49,88,0.05)]">
+              <div className="flex min-h-[10.5rem] w-full max-w-[15rem] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-[#dde2ef] bg-white px-4 py-3 shadow-[0_4px_14px_rgba(38,49,88,0.05)]">
                 <div className="flex w-full items-center justify-center rounded-xl bg-white/85 px-2 py-1.5 ring-1 ring-inset ring-slate-200/70">
                   <EuroVisual value={cashierOffer.items[0]} />
                 </div>
@@ -368,7 +368,7 @@ export const CashierStage = forwardRef<HTMLHeadingElement, CashierStageProps>(
             </div>
           ) : (
             <div
-              className="mb-5 grid grid-cols-2 gap-3 rounded-2xl border border-[#dde2ef] bg-[#f7f9ff] p-3.5 sm:grid-cols-3"
+              className="mb-5 grid grid-cols-2 gap-3 rounded-2xl border border-[#dde2ef] bg-[#f7f9ff] p-3.5 @min-[34rem]:grid-cols-3"
               aria-label="Χρήματα που έδωσε ο ταμίας"
             >
               {cashierOffer.items.map((denom, sourceIdx) => {
@@ -395,7 +395,7 @@ export const CashierStage = forwardRef<HTMLHeadingElement, CashierStageProps>(
                         ? `${speechLabel} — τοποθετήθηκε στα κουτάκια`
                         : `Τοποθέτησε ${speechLabel} στα κουτάκια`
                     }
-                    className={`flex min-h-[175px] flex-col items-center justify-center gap-2 rounded-2xl border-2 px-2.5 py-3 transition ${
+                    className={`flex h-full min-h-[10.75rem] flex-col items-center justify-center gap-2 rounded-2xl border-2 px-2.5 py-3 text-center transition ${
                       isPlaced
                         ? 'cursor-default border-dashed border-[#cbd5e1] bg-white/55 opacity-45'
                         : 'cursor-grab border-[#dde2ef] bg-white hover:-translate-y-0.5 hover:border-[var(--brand)] active:cursor-grabbing'
@@ -408,7 +408,7 @@ export const CashierStage = forwardRef<HTMLHeadingElement, CashierStageProps>(
                       {formatEuro(denom)}
                     </span>
                     <small
-                      className={`text-[0.88rem] font-extrabold ${
+                      className={`text-[0.88rem] font-extrabold leading-tight ${
                         isPlaced ? 'text-[var(--success)]' : 'text-[var(--muted)]'
                       }`}
                     >
@@ -436,7 +436,7 @@ export const CashierStage = forwardRef<HTMLHeadingElement, CashierStageProps>(
                       <button
                         type="button"
                         onClick={handleClearSlots}
-                        className="min-h-[38px] rounded-lg border border-[var(--line)] bg-white px-2.5 py-1 text-[0.8rem] font-black text-[var(--muted)] transition hover:bg-[#eef1f8]"
+                        className="min-h-[2.375rem] rounded-lg border border-[var(--line)] bg-white px-2.5 py-1 text-[0.8rem] font-black text-[var(--muted)] transition hover:bg-[#eef1f8]"
                       >
                         ↺ Άδειασε
                       </button>
@@ -445,13 +445,13 @@ export const CashierStage = forwardRef<HTMLHeadingElement, CashierStageProps>(
                     <div
                       role="group"
                       aria-label="Διάταξη μέτρησης"
-                      className="inline-flex rounded-xl border border-[var(--line)] bg-[#f3f5fc] p-1"
+                      className="inline-flex flex-wrap rounded-xl border border-[var(--line)] bg-[#f3f5fc] p-1"
                     >
                       <button
                         type="button"
                         aria-pressed={countLayoutMode === 'horizontal'}
                         onClick={() => setCountLayoutMode('horizontal')}
-                        className={`min-h-[38px] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
+                        className={`min-h-[2.375rem] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
                           countLayoutMode === 'horizontal'
                             ? 'bg-white text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.08)]'
                             : 'text-[var(--muted)] hover:text-[var(--ink)]'
@@ -463,7 +463,7 @@ export const CashierStage = forwardRef<HTMLHeadingElement, CashierStageProps>(
                         type="button"
                         aria-pressed={countLayoutMode === 'vertical'}
                         onClick={() => setCountLayoutMode('vertical')}
-                        className={`min-h-[38px] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
+                        className={`min-h-[2.375rem] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
                           countLayoutMode === 'vertical'
                             ? 'bg-white text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.08)]'
                             : 'text-[var(--muted)] hover:text-[var(--ink)]'
@@ -513,7 +513,7 @@ export const CashierStage = forwardRef<HTMLHeadingElement, CashierStageProps>(
                                 ? 'Πάτησε για αφαίρεση'
                                 : 'Σύρε εδώ ένα νόμισμα'
                             }
-                            className={`flex min-h-[76px] min-w-[118px] flex-col items-center justify-center gap-1 rounded-xl border-2 px-2.5 py-2 transition ${
+                            className={`flex min-h-[4.75rem] min-w-[7.25rem] flex-col items-center justify-center gap-1 rounded-xl border-2 px-2.5 py-2 transition ${
                               placedDenom !== undefined
                                 ? 'border-[var(--brand)] bg-white text-[var(--brand-dark)] hover:bg-[#eef2ff]'
                                 : isDragOver
@@ -523,7 +523,7 @@ export const CashierStage = forwardRef<HTMLHeadingElement, CashierStageProps>(
                           >
                             {placedDenom !== undefined ? (
                               <>
-                                <div className="w-[84px]">
+                                <div className="w-[5.25rem]">
                                   <EuroVisual value={placedDenom} size="compact" />
                                 </div>
                                 <span className="text-[1rem] font-black leading-none tabular-nums text-[var(--brand-dark)]">
@@ -540,14 +540,14 @@ export const CashierStage = forwardRef<HTMLHeadingElement, CashierStageProps>(
                       );
                     })}
 
-                    <span
-                      className="text-[1.6rem] font-black text-[var(--ink)]"
-                      aria-hidden="true"
-                    >
-                      =
-                    </span>
+                    <div className="flex shrink-0 items-center gap-2.5">
+                      <span
+                        className="text-[1.6rem] font-black text-[var(--ink)]"
+                        aria-hidden="true"
+                      >
+                        =
+                      </span>
 
-                    <div className="flex items-center gap-2">
                       <input
                         id="cashierOfferedTotal"
                         type="text"
@@ -561,7 +561,7 @@ export const CashierStage = forwardRef<HTMLHeadingElement, CashierStageProps>(
                           setCashierSolved(false);
                           setCashierFeedback(null);
                         }}
-                        className="min-h-[68px] w-[114px] rounded-xl border-2 border-[var(--brand)] bg-white px-3 py-2 text-center text-[1.4rem] font-black tabular-nums text-[var(--brand-dark)]"
+                        className="min-h-[4.25rem] w-[7.25rem] rounded-xl border-2 border-[var(--brand)] bg-white px-3 py-2 text-center text-[1.4rem] font-black tabular-nums text-[var(--brand-dark)]"
                       />
                       <span className="text-[1.4rem] font-black text-[var(--ink)]">€</span>
                     </div>
@@ -655,12 +655,12 @@ export const CashierStage = forwardRef<HTMLHeadingElement, CashierStageProps>(
             <p className="mb-2.5 font-extrabold text-[var(--ink)]">
               {needsCounting ? 2 : 1}. Τι παρατηρείς για τα ρέστα;
             </p>
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2.5 @min-[34rem]:grid-cols-3">
               <button
                 type="button"
                 aria-pressed={cashierVerdict === 'exact'}
                 onClick={() => handleSelectVerdict('exact')}
-                className={`min-h-[52px] rounded-xl border-2 px-3.5 py-2.5 text-[0.95rem] font-black transition ${
+                className={`flex h-full min-h-[3.5rem] items-center justify-center rounded-xl border-2 px-3.5 py-2.5 text-center text-[0.95rem] font-black leading-snug transition ${
                   cashierVerdict === 'exact'
                     ? 'border-[var(--success)] bg-[var(--success-soft)] text-[var(--success)] shadow-[inset_0_0_0_1px_var(--success)]'
                     : 'border-[var(--line)] bg-white text-[var(--ink)] hover:border-[#b7a4f5]'
@@ -672,7 +672,7 @@ export const CashierStage = forwardRef<HTMLHeadingElement, CashierStageProps>(
                 type="button"
                 aria-pressed={cashierVerdict === 'less'}
                 onClick={() => handleSelectVerdict('less')}
-                className={`min-h-[52px] rounded-xl border-2 px-3.5 py-2.5 text-[0.95rem] font-black transition ${
+                className={`flex h-full min-h-[3.5rem] items-center justify-center rounded-xl border-2 px-3.5 py-2.5 text-center text-[0.95rem] font-black leading-snug transition ${
                   cashierVerdict === 'less'
                     ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-dark)] shadow-[inset_0_0_0_1px_var(--brand-dark)]'
                     : 'border-[var(--line)] bg-white text-[var(--ink)] hover:border-[#b7a4f5]'
@@ -684,7 +684,7 @@ export const CashierStage = forwardRef<HTMLHeadingElement, CashierStageProps>(
                 type="button"
                 aria-pressed={cashierVerdict === 'more'}
                 onClick={() => handleSelectVerdict('more')}
-                className={`min-h-[52px] rounded-xl border-2 px-3.5 py-2.5 text-[0.95rem] font-black transition ${
+                className={`flex h-full min-h-[3.5rem] items-center justify-center rounded-xl border-2 px-3.5 py-2.5 text-center text-[0.95rem] font-black leading-snug transition ${
                   cashierVerdict === 'more'
                     ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-dark)] shadow-[inset_0_0_0_1px_var(--brand-dark)]'
                     : 'border-[var(--line)] bg-white text-[var(--ink)] hover:border-[#b7a4f5]'
@@ -719,7 +719,7 @@ export const CashierStage = forwardRef<HTMLHeadingElement, CashierStageProps>(
                     setCashierSolved(false);
                     setCashierFeedback(null);
                   }}
-                  className="min-h-[60px] w-[130px] rounded-xl border-2 border-[var(--brand)] bg-white px-3 py-2 text-center text-[1.4rem] font-black tabular-nums text-[var(--brand-dark)]"
+                  className="min-h-[3.75rem] w-[8rem] rounded-xl border-2 border-[var(--brand)] bg-white px-3 py-2 text-center text-[1.4rem] font-black tabular-nums text-[var(--brand-dark)]"
                 />
                 <span className="text-[1.4rem] font-black text-[var(--ink)]">€</span>
               </div>
@@ -730,7 +730,7 @@ export const CashierStage = forwardRef<HTMLHeadingElement, CashierStageProps>(
             <button
               type="button"
               onClick={handleCheckCashierOffer}
-              className="min-h-[48px] rounded-xl bg-[var(--brand)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(66,99,235,0.2)] transition hover:bg-[var(--brand-dark)]"
+              className="min-h-[3rem] w-full rounded-xl bg-[var(--brand)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(66,99,235,0.2)] transition hover:bg-[var(--brand-dark)] @min-[24rem]:w-auto"
             >
               Έλεγχος ταμία
             </button>
@@ -740,14 +740,14 @@ export const CashierStage = forwardRef<HTMLHeadingElement, CashierStageProps>(
                 <button
                   type="button"
                   onClick={onCompleteSuccess}
-                  className="min-h-[48px] rounded-xl bg-[var(--success)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(21,128,61,0.2)] transition hover:bg-[#166534]"
+                  className="min-h-[3rem] w-full rounded-xl bg-[var(--success)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(21,128,61,0.2)] transition hover:bg-[#166534] @min-[24rem]:w-auto"
                 >
                   Ολοκλήρωση αγοράς
                 </button>
                 <button
                   type="button"
                   onClick={handleNewCashierTrial}
-                  className="min-h-[48px] rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-4 py-2.5 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0]"
+                  className="min-h-[3rem] w-full rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-4 py-2.5 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0] @min-[24rem]:w-auto"
                 >
                   ↻ Άλλο παράδειγμα ταμία
                 </button>
@@ -775,7 +775,7 @@ export const CashierStage = forwardRef<HTMLHeadingElement, CashierStageProps>(
                 type="button"
                 onClick={handleShowCashierHint}
                 disabled={cashierHintIndex >= HINTS.cashierCheck.length}
-                className="min-h-[46px] rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-4 py-2 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0] disabled:cursor-not-allowed disabled:opacity-50"
+                className="min-h-[2.875rem] w-full rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-4 py-2 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0] disabled:cursor-not-allowed disabled:opacity-50 @min-[24rem]:w-auto"
               >
                 Χρειάζομαι βοήθεια
               </button>

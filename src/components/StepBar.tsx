@@ -37,7 +37,7 @@ export function StepBar({ stage }: StepBarProps) {
 
       {/* Mobile horizontal progress track */}
       <div
-        className="pointer-events-none absolute left-[10%] right-[10%] top-[32px] h-1 overflow-hidden rounded-full bg-[#e6eaf5] md:hidden"
+        className="pointer-events-none absolute left-[10%] right-[10%] top-[2.05rem] h-1 overflow-hidden rounded-full bg-[#e6eaf5] md:hidden"
         aria-hidden="true"
       >
         <div
@@ -49,7 +49,7 @@ export function StepBar({ stage }: StepBarProps) {
       {/* Desktop vertical progress track on left */}
       <div className="relative">
         <div
-          className="pointer-events-none absolute bottom-[26px] left-[27px] top-[26px] hidden w-[3px] overflow-hidden rounded-full bg-[#e6eaf5] md:block"
+          className="pointer-events-none absolute bottom-[1.75rem] left-[1.75rem] top-[1.75rem] hidden w-[0.2rem] -translate-x-1/2 overflow-hidden rounded-full bg-[#e6eaf5] md:block"
           aria-hidden="true"
         >
           <div

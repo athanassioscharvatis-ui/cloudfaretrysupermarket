@@ -291,12 +291,12 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
 
     return (
       <section id="changeStage" className="stage stage-focus-enter">
-        <div className="surface-shadow mb-5 flex flex-col items-start justify-between gap-4 rounded-[20px] border border-[var(--line)] bg-[var(--surface)] px-5 py-4 shadow-[0_10px_28px_rgba(38,49,88,0.06)] sm:flex-row sm:items-center sm:px-6">
+        <div className="surface-shadow mb-5 flex flex-col items-start justify-between gap-4 rounded-[1.25rem] border border-[var(--line)] bg-[var(--surface)] px-5 py-4 shadow-[0_10px_28px_rgba(38,49,88,0.06)] sm:flex-row sm:items-center sm:px-6">
           <div>
             <h2
               ref={headingRef}
               tabIndex={-1}
-              className="mb-1 text-[clamp(1.65rem,3.2vw,2.35rem)] font-black tracking-[-0.035em] [text-wrap:balance]"
+              className="mb-1 text-[clamp(1.35rem,1.2rem+1.2vw,2.15rem)] font-black tracking-[-0.035em] [text-wrap:balance]"
             >
               4. Υπολόγισε τα ρέστα
             </h2>
@@ -311,13 +311,13 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
               onBackToPayment();
             }}
             aria-label="Επιστροφή στην πληρωμή χωρίς να χαθεί η επιλογή χρημάτων"
-            className="min-h-[46px] w-full shrink-0 whitespace-nowrap rounded-xl border border-[var(--line)] bg-[#f8faff] px-4 py-2 text-[0.94rem] font-black text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.05)] transition hover:border-[var(--brand)]/40 hover:bg-[var(--brand-soft)] sm:w-auto"
+            className="min-h-[2.875rem] w-full shrink-0 rounded-xl border border-[var(--line)] bg-[#f8faff] px-4 py-2 text-center text-[0.94rem] font-black text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.05)] transition hover:border-[var(--brand)]/40 hover:bg-[var(--brand-soft)] sm:w-auto"
           >
             ← Πίσω στην πληρωμή
           </button>
         </div>
 
-        <div className="surface-shadow focus-panel mx-auto max-w-[740px] rounded-[20px] border border-[var(--line)] bg-[var(--surface)] p-5 shadow-[0_18px_50px_rgba(38,49,88,0.09)] sm:p-7">
+        <div className="@container surface-shadow focus-panel mx-auto max-w-[48rem] rounded-[1.25rem] border border-[var(--line)] bg-[var(--surface)] p-5 shadow-[0_18px_50px_rgba(38,49,88,0.09)] sm:p-7">
           <details className="mb-5 rounded-xl border border-[#ddd6fe] bg-[#f7f5ff] px-4 py-3">
             <summary className="cursor-pointer font-black text-[var(--brand-dark)]">
               Δες ένα παράδειγμα
@@ -369,12 +369,12 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
           <h3 className="mb-3 text-[1.15rem] font-black">
             Ποια πράξη χρειάζεται για να βρεις τα ρέστα;
           </h3>
-          <div className="mb-5 flex gap-3">
+          <div className="mb-5 grid grid-cols-1 gap-3 @min-[24rem]:grid-cols-2">
             <button
               type="button"
               aria-pressed={changeOperation === 'add'}
               onClick={() => handleSelectOperation('add')}
-              className={`min-h-[50px] flex-1 rounded-xl border-2 bg-[#32a46d] px-4 py-2.5 font-black text-white transition hover:brightness-95 ${
+              className={`min-h-[3.25rem] w-full rounded-xl border-2 bg-[#32a46d] px-4 py-2.5 font-black text-white transition hover:brightness-95 ${
                 changeOperation === 'add'
                   ? 'border-[#0f172a] ring-4 ring-[#32a46d]/35 shadow-md'
                   : 'border-[#247a50]'
@@ -386,7 +386,7 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
               type="button"
               aria-pressed={changeOperation === 'subtract'}
               onClick={() => handleSelectOperation('subtract')}
-              className={`min-h-[50px] flex-1 rounded-xl border-2 bg-[#de7b7b] px-4 py-2.5 font-black text-white transition hover:brightness-95 ${
+              className={`min-h-[3.25rem] w-full rounded-xl border-2 bg-[#de7b7b] px-4 py-2.5 font-black text-white transition hover:brightness-95 ${
                 changeOperation === 'subtract'
                   ? 'border-[#0f172a] ring-4 ring-[#de7b7b]/35 shadow-md'
                   : 'border-[#b95b5b]'
@@ -407,14 +407,17 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
                     <button
                       type="button"
                       onClick={handleClearSlots}
-                      className="min-h-[34px] rounded-lg border border-[var(--line)] bg-white px-2.5 py-1 text-[0.8rem] font-black text-[var(--muted)] transition hover:bg-[#eef1f8]"
+                      className="min-h-[2.25rem] rounded-lg border border-[var(--line)] bg-white px-2.5 py-1 text-[0.8rem] font-black text-[var(--muted)] transition hover:bg-[#eef1f8]"
                     >
                       ↺ Άδειασε κουτάκια
                     </button>
                   )}
                 </div>
 
-                <div className="flex flex-wrap gap-2.5" aria-label="Ποσά για τοποθέτηση στην αφαίρεση">
+                <div
+                  className="grid grid-cols-1 gap-2.5 @min-[24rem]:grid-cols-2"
+                  aria-label="Ποσά για τοποθέτηση στην αφαίρεση"
+                >
                   {termCards.map((card) => {
                     const isPlaced = placedSlots[0] === card.id || placedSlots[1] === card.id;
                     return (
@@ -438,7 +441,7 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
                             ? `${card.label} (${formatEuro(card.amount)}) — τοποθετήθηκε`
                             : `Τοποθέτησε ${card.label} (${formatEuro(card.amount)}) στην αφαίρεση`
                         }
-                        className={`flex min-h-[54px] items-center gap-2.5 rounded-xl border-2 px-3.5 py-2 text-left transition ${
+                        className={`flex min-h-[3.75rem] w-full items-center gap-2.5 rounded-xl border-2 px-3.5 py-2 text-left transition ${
                           isPlaced
                             ? 'cursor-default border-dashed border-[#cbd5e1] bg-white/55 opacity-50'
                             : 'cursor-grab border-[var(--brand)] bg-white shadow-[0_3px_10px_rgba(30,64,175,0.1)] hover:-translate-y-0.5 hover:bg-[var(--brand-soft)] active:cursor-grabbing'
@@ -472,13 +475,13 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
                 <div
                   role="group"
                   aria-label="Διάταξη πράξης"
-                  className="inline-flex rounded-xl border border-[var(--line)] bg-[#f3f5fc] p-1"
+                  className="inline-flex flex-wrap rounded-xl border border-[var(--line)] bg-[#f3f5fc] p-1"
                 >
                   <button
                     type="button"
                     aria-pressed={layoutMode === 'horizontal'}
                     onClick={() => setLayoutMode('horizontal')}
-                    className={`min-h-[38px] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
+                    className={`min-h-[2.375rem] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
                       layoutMode === 'horizontal'
                         ? 'bg-white text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.08)]'
                         : 'text-[var(--muted)] hover:text-[var(--ink)]'
@@ -490,7 +493,7 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
                     type="button"
                     aria-pressed={layoutMode === 'vertical'}
                     onClick={() => setLayoutMode('vertical')}
-                    className={`min-h-[38px] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
+                    className={`min-h-[2.375rem] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
                       layoutMode === 'vertical'
                         ? 'bg-white text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.08)]'
                         : 'text-[var(--muted)] hover:text-[var(--ink)]'
@@ -535,7 +538,7 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
                               : `Άδεια θέση ${slotIdx + 1}. Σύρε εδώ ένα ποσό.`
                           }
                           title={placedCard ? 'Πάτησε για αφαίρεση' : 'Σύρε εδώ ένα ποσό'}
-                          className={`flex min-h-[68px] min-w-[126px] flex-col items-center justify-center rounded-xl border-2 px-3 py-2 transition ${
+                          className={`flex min-h-[4.25rem] min-w-[8rem] flex-col items-center justify-center rounded-xl border-2 px-3 py-2 transition ${
                             placedCard
                               ? 'border-[var(--brand)] bg-white text-[var(--brand-dark)] hover:bg-[#eef2ff]'
                               : isDragOver
@@ -561,10 +564,10 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
                       </div>
                     );
                   })}
-                  <span className="text-[1.6rem] font-black text-[var(--ink)]" aria-hidden="true">
-                    =
-                  </span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-2.5">
+                    <span className="text-[1.6rem] font-black text-[var(--ink)]" aria-hidden="true">
+                      =
+                    </span>
                     <input
                       id="changeAnswer"
                       type="text"
@@ -579,7 +582,7 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
                         setEquationSolved(false);
                         setChangeFeedback((prev) => (prev && !prev.good ? null : prev));
                       }}
-                      className="min-h-[68px] w-[110px] rounded-xl border-2 border-[var(--brand)] bg-white px-3 py-2 text-center text-[1.4rem] font-black tabular-nums text-[var(--brand-dark)]"
+                      className="min-h-[4.25rem] w-[7.25rem] rounded-xl border-2 border-[var(--brand)] bg-white px-3 py-2 text-center text-[1.4rem] font-black tabular-nums text-[var(--brand-dark)]"
                     />
                     <span className="text-[1.4rem] font-black text-[var(--ink)]">€</span>
                   </div>
@@ -666,7 +669,7 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
             <button
               type="button"
               onClick={handleCheckChangeEquation}
-              className="min-h-[48px] rounded-xl bg-[var(--brand)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(66,99,235,0.2)] transition hover:bg-[var(--brand-dark)]"
+              className="min-h-[3rem] w-full rounded-xl bg-[var(--brand)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(66,99,235,0.2)] transition hover:bg-[var(--brand-dark)] @min-[24rem]:w-auto"
             >
               Έλεγχος απάντησης
             </button>
@@ -678,7 +681,7 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
                   clearAutoAdvance();
                   onContinueToCashier();
                 }}
-                className="min-h-[48px] rounded-xl bg-[var(--success)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(21,128,61,0.2)] transition hover:bg-[#166534]"
+                className="min-h-[3rem] w-full rounded-xl bg-[var(--success)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(21,128,61,0.2)] transition hover:bg-[#166534] @min-[24rem]:w-auto"
               >
                 Συνέχεια στον έλεγχο ταμία →
               </button>
@@ -691,7 +694,7 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
                   clearAutoAdvance();
                   onCompleteSuccess();
                 }}
-                className="min-h-[48px] rounded-xl bg-[var(--success)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(21,128,61,0.2)] transition hover:bg-[#166534]"
+                className="min-h-[3rem] w-full rounded-xl bg-[var(--success)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(21,128,61,0.2)] transition hover:bg-[#166534] @min-[24rem]:w-auto"
               >
                 Ολοκλήρωση αγοράς
               </button>
@@ -718,7 +721,7 @@ export const ChangeStage = forwardRef<HTMLHeadingElement, ChangeStageProps>(
                 type="button"
                 onClick={handleShowNextHint}
                 disabled={hintIndex >= HINTS.change.length}
-                className="min-h-[46px] rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-4 py-2 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0] disabled:cursor-not-allowed disabled:opacity-50"
+                className="min-h-[2.875rem] rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-4 py-2 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Χρειάζομαι βοήθεια
               </button>

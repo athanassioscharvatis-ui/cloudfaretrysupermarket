@@ -150,6 +150,8 @@ interface AccessibilityPanelProps {
   onDeleteSharedProduct?: (id: string) => Promise<void>;
   onCreateCategory?: (input: { label: string; icon: string }) => Promise<ProductCategoryMeta>;
   onDeleteCategory?: (categoryId: string) => Promise<void>;
+  zoomPercent?: number;
+  onZoomChange?: (nextZoom: number) => void;
 }
 
 export function AccessibilityPanel({
@@ -196,6 +198,8 @@ export function AccessibilityPanel({
   onDeleteSharedProduct,
   onCreateCategory,
   onDeleteCategory,
+  zoomPercent = 100,
+  onZoomChange,
 }: AccessibilityPanelProps) {
   const [caregiverOpen, setCaregiverOpen] = useState(false);
   const [teacherModalTab, setTeacherModalTab] = useState<'settings' | 'guide'>('settings');
@@ -622,13 +626,19 @@ export function AccessibilityPanel({
 
   return (
     <section
-      className="surface-shadow rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-3 shadow-[0_10px_28px_rgba(29,41,64,0.06)] md:p-3.5"
+      className="@container surface-shadow rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-3 shadow-[0_10px_28px_rgba(29,41,64,0.06)] md:p-3.5"
       aria-label="Ρυθμίσεις εκπαιδευτικού και εκφώνηση"
     >
       {showBrandHeader && (
-        <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
-          <span className="text-[0.98rem] font-black text-[var(--ink)]">
-            🛒 Το σουπερμάρκετ
+        <div className="mb-2.5 flex items-center gap-2 px-1">
+          <img
+            src="/assets/aistudio/Supermarket_Cart_and_Euro_Savings_Badge_9eeec470.png"
+            alt=""
+            aria-hidden="true"
+            className="h-[1.85rem] w-[1.85rem] shrink-0 rounded-full bg-white object-contain ring-1 ring-[var(--line)]/40"
+          />
+          <span className="min-w-0 truncate text-[0.98rem] font-black text-[var(--ink)]">
+            Το σουπερμάρκετ
           </span>
         </div>
       )}
@@ -639,7 +649,7 @@ export function AccessibilityPanel({
           onClick={onToggleSpeak}
           disabled={!speechSupported}
           aria-label="Άκουσε τις οδηγίες. Η εκφώνηση ξεκινά μόνο όταν πατήσεις το κουμπί."
-          className={`flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border px-3.5 py-2 text-[0.88rem] font-black transition disabled:cursor-not-allowed disabled:opacity-50 ${
+          className={`flex min-h-[2.75rem] w-full items-center justify-center gap-2 rounded-xl border px-3 py-2 text-center text-[0.88rem] font-black leading-snug transition disabled:cursor-not-allowed disabled:opacity-50 ${
             speaking
               ? 'border-[var(--brand)] bg-[var(--brand)] text-white shadow-[0_4px_12px_rgba(66,99,235,0.22)]'
               : 'border-[var(--line)] bg-[#f4f6fc] text-[var(--ink)] hover:bg-[#e8ecf7]'
@@ -675,10 +685,10 @@ export function AccessibilityPanel({
             setTeacherModalTab('settings');
             setCaregiverOpen(true);
           }}
-          className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-[var(--brand)]/25 bg-[var(--brand-soft)]/70 px-3.5 py-2 text-left text-[0.88rem] font-black text-[var(--brand-dark)] transition hover:bg-[var(--brand-soft)]"
+          className="flex min-h-[2.75rem] w-full items-center justify-between gap-2 rounded-xl border border-[var(--brand)]/25 bg-[var(--brand-soft)]/70 px-3 py-2 text-left text-[0.86rem] font-black leading-snug text-[var(--brand-dark)] transition hover:bg-[var(--brand-soft)]"
         >
-          <span>⚙️ Ρυθμίσεις εκπαιδευτικού</span>
-          <span aria-hidden="true" className="text-[0.85rem]">
+          <span className="min-w-0">⚙️ Ρυθμίσεις εκπαιδευτικού</span>
+          <span aria-hidden="true" className="shrink-0 text-[0.85rem]">
             ↗
           </span>
         </button>
@@ -691,10 +701,10 @@ export function AccessibilityPanel({
             setTeacherModalTab('guide');
             setCaregiverOpen(true);
           }}
-          className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-white px-3.5 py-1.5 text-left text-[0.84rem] font-black text-[var(--ink)] transition hover:border-[var(--brand)]/35 hover:bg-[#f4f7ff]"
+          className="flex min-h-[2.5rem] w-full items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-white px-3 py-1.5 text-left text-[0.84rem] font-black leading-snug text-[var(--ink)] transition hover:border-[var(--brand)]/35 hover:bg-[#f4f7ff]"
         >
-          <span>📘 Οδηγίες εκπαιδευτικού</span>
-          <span aria-hidden="true" className="text-[0.82rem] text-[var(--muted)]">
+          <span className="min-w-0">📘 Οδηγίες εκπαιδευτικού</span>
+          <span aria-hidden="true" className="shrink-0 text-[0.82rem] text-[var(--muted)]">
             ↗
           </span>
         </button>
@@ -703,10 +713,57 @@ export function AccessibilityPanel({
           <button
             type="button"
             onClick={onRestartClick}
-            className="flex min-h-[42px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[var(--line)] bg-[#f4f6fc] px-3 py-1.5 text-[0.86rem] font-black text-[var(--ink)] transition hover:bg-[#e8ecf7]"
+            className="flex min-h-[2.625rem] w-full items-center justify-center gap-2 rounded-xl border border-[var(--line)] bg-[#f4f6fc] px-3 py-1.5 text-center text-[0.86rem] font-black leading-snug text-[var(--ink)] transition hover:bg-[#e8ecf7]"
           >
             ↻ Νέα αγορά
           </button>
+        )}
+
+        {onZoomChange && (
+          <div
+            className="mt-0.5 flex flex-col gap-1.5 border-t border-[var(--line)]/70 pt-2.5"
+            role="group"
+            aria-label="Μέγεθος εμφάνισης εφαρμογής"
+          >
+            <span className="px-0.5 text-[0.78rem] font-extrabold text-[var(--muted)]">
+              🔍 Μέγεθος οθόνης
+            </span>
+            <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] items-center gap-1.5">
+              <button
+                type="button"
+                disabled={zoomPercent <= 70}
+                aria-label="Σμίκρυνση οθόνης"
+                title="Σμίκρυνση"
+                onClick={() => onZoomChange(Math.max(70, zoomPercent - 10))}
+                className="flex min-h-[2.375rem] items-center justify-center rounded-xl border border-[var(--line)] bg-[#f4f6fc] text-[1.05rem] font-black text-[var(--ink)] transition hover:bg-[#e8ecf7] disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                −
+              </button>
+              <button
+                type="button"
+                aria-label={`Επαναφορά μεγέθους στο 100% (τρέχον ${zoomPercent}%)`}
+                title="Επαναφορά στο 100%"
+                onClick={() => onZoomChange(100)}
+                className={`min-h-[2.375rem] rounded-xl border px-1.5 text-[0.84rem] font-black tabular-nums transition ${
+                  zoomPercent === 100
+                    ? 'border-[var(--line)] bg-white text-[var(--muted)]'
+                    : 'border-[var(--brand)]/35 bg-[var(--brand-soft)] text-[var(--brand-dark)] hover:bg-[#dce2ff]'
+                }`}
+              >
+                {zoomPercent}%
+              </button>
+              <button
+                type="button"
+                disabled={zoomPercent >= 130}
+                aria-label="Μεγέθυνση οθόνης"
+                title="Μεγέθυνση"
+                onClick={() => onZoomChange(Math.min(130, zoomPercent + 10))}
+                className="flex min-h-[2.375rem] items-center justify-center rounded-xl border border-[var(--line)] bg-[#f4f6fc] text-[1.05rem] font-black text-[var(--ink)] transition hover:bg-[#e8ecf7] disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                ＋
+              </button>
+            </div>
+          </div>
         )}
       </div>
 
@@ -722,22 +779,22 @@ export function AccessibilityPanel({
           }
         }}
         aria-labelledby="caregiverSettingsTitle"
-        className="m-auto h-[min(92vh,880px)] max-h-[92vh] w-[min(1280px,calc(100%-24px))] overflow-hidden rounded-[24px] border border-[var(--line)] bg-[var(--surface)] p-0 text-[var(--ink)] shadow-[0_24px_70px_rgba(15,23,42,0.25)] backdrop:bg-slate-900/50 backdrop:backdrop-blur-[2px]"
+        className="m-auto h-[min(92vh,55rem)] max-h-[92vh] w-[min(78rem,calc(100%-1.5rem))] overflow-hidden rounded-[1.5rem] border border-[var(--line)] bg-[var(--surface)] p-0 text-[var(--ink)] shadow-[0_24px_70px_rgba(15,23,42,0.25)] backdrop:bg-slate-900/50 backdrop:backdrop-blur-[2px]"
       >
         <div className="flex h-full max-h-[92vh] flex-col">
           {/* Modal Header */}
-          <div className="border-b border-[var(--line)] bg-[#f8faff] px-6 py-4 sm:px-8 sm:py-5">
+          <div className="border-b border-[var(--line)] bg-[#f8faff] px-5 py-4 sm:px-8 sm:py-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
+              <div className="min-w-0">
                 <h2
                   id="caregiverSettingsTitle"
-                  className="m-0 text-[1.45rem] font-black tracking-[-0.02em] text-[var(--ink)] sm:text-[1.65rem]"
+                  className="m-0 text-[clamp(1.25rem,1.1rem+0.8vw,1.65rem)] font-black tracking-[-0.02em] text-[var(--ink)]"
                 >
                   {teacherModalTab === 'guide'
                     ? '📘 Οδηγίες χρήσης εκπαιδευτικού'
                     : '⚙️ Ρυθμίσεις εκπαιδευτικού'}
                 </h2>
-                <p className="mt-1 mb-0 text-[0.98rem] font-semibold text-[var(--muted)] sm:text-[1.02rem]">
+                <p className="mt-1 mb-0 text-[0.95rem] font-semibold text-[var(--muted)] sm:text-[1.02rem]">
                   {teacherModalTab === 'guide'
                     ? 'Οδηγός λειτουργίας της δραστηριότητας και των επιλογών παραμετροποίησης.'
                     : 'Επιλέξτε κατηγορία ρυθμίσεων για να προσαρμόσετε τη δραστηριότητα.'}
@@ -747,7 +804,7 @@ export function AccessibilityPanel({
                 type="button"
                 onClick={() => setCaregiverOpen(false)}
                 aria-label="Κλείσιμο παραθύρου εκπαιδευτικού"
-                className="min-h-[46px] shrink-0 whitespace-nowrap rounded-xl border border-[var(--line)] bg-white px-4 py-2 text-[0.98rem] font-black text-[var(--ink)] transition hover:bg-[#eef1f8]"
+                className="min-h-[2.875rem] shrink-0 rounded-xl border border-[var(--line)] bg-white px-4 py-2 text-[0.96rem] font-black text-[var(--ink)] transition hover:bg-[#eef1f8]"
               >
                 ✕ Κλείσιμο
               </button>
@@ -757,7 +814,7 @@ export function AccessibilityPanel({
               <div
                 role="tablist"
                 aria-label="Καρτέλες εκπαιδευτικού"
-                className="inline-flex rounded-xl border border-[var(--line)] bg-white p-1"
+                className="inline-flex flex-wrap rounded-xl border border-[var(--line)] bg-white p-1"
               >
                 <button
                   type="button"
@@ -767,7 +824,7 @@ export function AccessibilityPanel({
                     setTeacherModalTab('settings');
                     modalBodyRef.current?.scrollTo({ top: 0 });
                   }}
-                  className={`min-h-[44px] whitespace-nowrap rounded-lg px-4 py-2 text-[0.98rem] font-black transition ${
+                  className={`min-h-[2.75rem] rounded-lg px-4 py-2 text-[0.96rem] font-black transition ${
                     teacherModalTab === 'settings'
                       ? 'bg-[var(--brand)] text-white shadow-sm'
                       : 'text-[var(--muted)] hover:bg-[#f4f6fc] hover:text-[var(--ink)]'
@@ -783,7 +840,7 @@ export function AccessibilityPanel({
                     setTeacherModalTab('guide');
                     modalBodyRef.current?.scrollTo({ top: 0 });
                   }}
-                  className={`min-h-[44px] whitespace-nowrap rounded-lg px-4 py-2 text-[0.98rem] font-black transition ${
+                  className={`min-h-[2.75rem] rounded-lg px-4 py-2 text-[0.96rem] font-black transition ${
                     teacherModalTab === 'guide'
                       ? 'bg-[var(--brand)] text-white shadow-sm'
                       : 'text-[var(--muted)] hover:bg-[#f4f6fc] hover:text-[var(--ink)]'
@@ -797,7 +854,7 @@ export function AccessibilityPanel({
             {teacherModalTab === 'settings' && (
               <nav
                 aria-label="Κατηγορίες ρυθμίσεων"
-                className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4"
+                className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4"
               >
                 {settingsTabs.map((tab) => {
                   const active = settingsSubTab === tab.id;
@@ -807,7 +864,7 @@ export function AccessibilityPanel({
                       type="button"
                       aria-current={active ? 'page' : undefined}
                       onClick={() => selectSubTab(tab.id)}
-                      className={`flex min-h-[50px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 px-4 py-2.5 text-[0.98rem] font-black transition ${
+                      className={`flex h-full min-h-[3.125rem] items-center justify-center gap-2 rounded-xl border-2 px-3.5 py-2.5 text-center text-[0.95rem] font-black leading-snug transition ${
                         active
                           ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-dark)] shadow-[0_3px_10px_rgba(30,64,175,0.12)]'
                           : 'border-[var(--line)] bg-white text-[var(--ink)] hover:border-[var(--brand)]/40 hover:bg-[#f4f6fc]'
@@ -823,7 +880,7 @@ export function AccessibilityPanel({
           </div>
 
           {/* Modal Scrollable Body */}
-          <div ref={modalBodyRef} className="flex-1 space-y-6 overflow-y-auto px-6 py-6 sm:px-8 sm:py-7">
+          <div ref={modalBodyRef} className="@container flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-8 sm:py-7">
             {teacherModalTab === 'guide' ? (
               <TeacherGuideContent
                 voiceStatus={voiceStatus}
@@ -841,7 +898,7 @@ export function AccessibilityPanel({
                     <div className="rounded-2xl border border-[var(--line)] bg-[#f8f9fd] p-5 sm:p-6">
                       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                         <h3 className="m-0 flex items-center gap-3 text-[1.2rem] font-black text-[var(--ink)] sm:text-[1.28rem]">
-                          <span className="flex h-[38px] w-[50px] shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[var(--line)] bg-white p-1">
+                          <span className="flex h-[2.375rem] w-[3.125rem] shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[var(--line)] bg-white p-1">
                             <img
                               src={walletImg}
                               alt=""
@@ -857,7 +914,7 @@ export function AccessibilityPanel({
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-5">
+                      <div className="grid grid-cols-2 gap-3.5 @min-[34rem]:grid-cols-3 @min-[52rem]:grid-cols-5">
                         {DENOMINATIONS.map((denom) => {
                           const count = customWallet[denom] || 0;
                           const isCent = denom < 1;
@@ -875,24 +932,24 @@ export function AccessibilityPanel({
                               <span className="text-[1.15rem] font-black tabular-nums text-[var(--brand-dark)]">
                                 {formatEuro(denom)}
                               </span>
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-1.5">
                                 <button
                                   type="button"
                                   disabled={count === 0}
                                   aria-label={`Μείωση ${speechLabel} στο πορτοφόλι`}
                                   onClick={() => handleAdjustCustomWallet(denom, -1)}
-                                  className="min-h-[44px] min-w-[44px] rounded-xl border border-[#cbd5e1] bg-[#f2f4ff] text-[1.15rem] font-black text-[var(--brand-dark)] transition hover:bg-[#e1e6ff] disabled:cursor-not-allowed disabled:opacity-45"
+                                  className="min-h-[2.75rem] min-w-[2.75rem] rounded-xl border border-[#cbd5e1] bg-[#f2f4ff] text-[1.15rem] font-black text-[var(--brand-dark)] transition hover:bg-[#e1e6ff] disabled:cursor-not-allowed disabled:opacity-45"
                                 >
                                   −
                                 </button>
-                                <span className="min-w-[26px] text-center text-[1.1rem] font-black tabular-nums">
+                                <span className="min-w-[1.625rem] text-center text-[1.1rem] font-black tabular-nums">
                                   {count}
                                 </span>
                                 <button
                                   type="button"
                                   aria-label={`Αύξηση ${speechLabel} στο πορτοφόλι`}
                                   onClick={() => handleAdjustCustomWallet(denom, 1)}
-                                  className="min-h-[44px] min-w-[44px] rounded-xl border border-[#cbd5e1] bg-[#f2f4ff] text-[1.15rem] font-black text-[var(--brand-dark)] transition hover:bg-[#e1e6ff]"
+                                  className="min-h-[2.75rem] min-w-[2.75rem] rounded-xl border border-[#cbd5e1] bg-[#f2f4ff] text-[1.15rem] font-black text-[var(--brand-dark)] transition hover:bg-[#e1e6ff]"
                                 >
                                   ＋
                                 </button>
@@ -919,7 +976,7 @@ export function AccessibilityPanel({
                           type="button"
                           aria-pressed={showWalletTotal}
                           onClick={() => onToggleShowWalletTotal(!showWalletTotal)}
-                          className={`flex min-h-[54px] w-full items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-left text-[1.02rem] font-extrabold transition ${
+                          className={`flex min-h-[3.375rem] w-full flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-left text-[1.02rem] font-extrabold transition ${
                             showWalletTotal
                               ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-dark)] shadow-[inset_0_0_0_1px_var(--brand)]'
                               : 'border-[var(--line)] bg-[#f8f9fd] text-[var(--ink)] hover:bg-[#eef1f8]'
@@ -932,7 +989,7 @@ export function AccessibilityPanel({
                         </button>
                       </div>
 
-                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-4 @min-[42rem]:grid-cols-2">
                         <label
                           htmlFor="walletOverpayMode"
                           className="grid gap-1.5 text-[1rem] font-extrabold text-[var(--ink)]"
@@ -944,7 +1001,7 @@ export function AccessibilityPanel({
                             onChange={(e) =>
                               onWalletOverpayModeChange(e.target.value as WalletOverpayMode)
                             }
-                            className="min-h-[50px] rounded-xl border border-[#c8d0e0] bg-white px-3.5 py-2 text-[1.02rem] font-bold text-[var(--ink)]"
+                            className="min-h-[3.125rem] w-full rounded-xl border border-[#c8d0e0] bg-white px-3.5 py-2 text-[1.02rem] font-bold text-[var(--ink)]"
                           >
                             <option value="correct">
                               Να τον διορθώνει (να διαλέγει το μικρότερο ποσό)
@@ -968,7 +1025,7 @@ export function AccessibilityPanel({
                                 e.target.value as CashierFirstOfferMode
                               )
                             }
-                            className="min-h-[50px] rounded-xl border border-[#c8d0e0] bg-white px-3.5 py-2 text-[1.02rem] font-bold text-[var(--ink)]"
+                            className="min-h-[3.125rem] w-full rounded-xl border border-[#c8d0e0] bg-white px-3.5 py-2 text-[1.02rem] font-bold text-[var(--ink)]"
                           >
                             <option value="random">Τυχαία (σωστά ή λάθος ρέστα)</option>
                             <option value="exact">Ναι — να δώσει σωστά ρέστα</option>
@@ -981,7 +1038,7 @@ export function AccessibilityPanel({
                         <p className="mb-3 text-[1.02rem] font-extrabold text-[var(--ink)]">
                           🪙 Κέρματα λεπτών στα ρέστα του ταμία &amp; στα παραδείγματα (Βήμα 5)
                         </p>
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                        <div className="grid grid-cols-1 gap-3 @min-[38rem]:grid-cols-3">
                           {CENT_DENOMINATIONS.map((cent) => {
                             const checked = cashierAllowedCents[cent];
                             return (
@@ -990,14 +1047,14 @@ export function AccessibilityPanel({
                                 type="button"
                                 aria-pressed={checked}
                                 onClick={() => onToggleCashierAllowedCent(cent)}
-                                className={`flex min-h-[54px] items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2 text-[1.02rem] font-extrabold transition ${
+                                className={`flex min-h-[3.375rem] items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2 text-[1.02rem] font-extrabold transition ${
                                   checked
                                     ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-dark)] shadow-[inset_0_0_0_1px_var(--brand)]'
                                     : 'border-[var(--line)] bg-[#f8f9fd] text-[var(--ink)] hover:bg-[#eef1f8]'
                                 }`}
                               >
                                 <div className="flex items-center gap-2.5">
-                                  <div className="w-[54px] shrink-0">
+                                  <div className="w-[3.375rem] shrink-0">
                                     <EuroVisual value={cent} size="compact" />
                                   </div>
                                   <span>{formatEuro(cent)}</span>
@@ -1024,7 +1081,7 @@ export function AccessibilityPanel({
                       <h3 className="mt-0 mb-3 text-[1.2rem] font-black text-[var(--ink)] sm:text-[1.26rem]">
                         💰 Όριο προϋπολογισμού (Βήμα 1)
                       </h3>
-                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-4 @min-[42rem]:grid-cols-2">
                         <label
                           htmlFor="budgetMode"
                           className="grid gap-1.5 text-[1rem] font-extrabold text-[var(--ink)]"
@@ -1034,7 +1091,7 @@ export function AccessibilityPanel({
                             id="budgetMode"
                             value={budgetMode}
                             onChange={(e) => onBudgetModeChange(e.target.value as BudgetMode)}
-                            className="min-h-[50px] rounded-xl border border-[#c8d0e0] bg-white px-3.5 py-2 text-[1.02rem] font-bold text-[var(--ink)]"
+                            className="min-h-[3.125rem] w-full rounded-xl border border-[#c8d0e0] bg-white px-3.5 py-2 text-[1.02rem] font-bold text-[var(--ink)]"
                           >
                             <option value="none">Χωρίς όριο προϋπολογισμού</option>
                             <option value="wallet">
@@ -1067,7 +1124,7 @@ export function AccessibilityPanel({
                                 );
                               }
                             }}
-                            className="h-6 w-6 accent-[var(--brand)]"
+                            className="h-[1.5rem] w-[1.5rem] shrink-0 accent-[var(--brand)]"
                           />
                           <span>📝 Λίστα αγορών (αποστολή για τον μαθητή)</span>
                         </label>
@@ -1081,14 +1138,14 @@ export function AccessibilityPanel({
                                   buildRandomShoppingList(visibleProducts, activeBudget)
                                 )
                               }
-                              className="min-h-[44px] rounded-xl border border-[var(--line)] bg-white px-4 py-2 text-[0.95rem] font-black text-[var(--brand-dark)] transition hover:bg-[var(--brand-soft)]"
+                              className="min-h-[2.75rem] rounded-xl border border-[var(--line)] bg-white px-4 py-2 text-[0.95rem] font-black text-[var(--brand-dark)] transition hover:bg-[var(--brand-soft)]"
                             >
                               🎲 Τυχαία λίστα
                             </button>
                             <button
                               type="button"
                               onClick={() => onShoppingListChange({})}
-                              className="min-h-[44px] rounded-xl border border-[var(--line)] bg-white px-4 py-2 text-[0.95rem] font-black text-[var(--muted)] transition hover:bg-[#f1f3f8]"
+                              className="min-h-[2.75rem] rounded-xl border border-[var(--line)] bg-white px-4 py-2 text-[0.95rem] font-black text-[var(--muted)] transition hover:bg-[#f1f3f8]"
                             >
                               ✕ Καθαρισμός
                             </button>
@@ -1145,7 +1202,7 @@ export function AccessibilityPanel({
                                         prev === category.id ? null : category.id
                                       )
                                     }
-                                    className={`flex min-h-[54px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition ${
+                                    className={`flex min-h-[3.375rem] w-full items-center justify-between gap-3 px-4 py-3 text-left transition ${
                                       isOpen
                                         ? 'bg-[var(--brand-soft)] text-[var(--brand-dark)]'
                                         : 'bg-white text-[var(--ink)] hover:bg-[#f4f6fc]'
@@ -1177,20 +1234,20 @@ export function AccessibilityPanel({
                                   {isOpen && (
                                     <div
                                       id={panelId}
-                                      className="grid grid-cols-1 gap-3 border-t border-[var(--line)] bg-[#f9faff] p-3.5 md:grid-cols-2"
+                                      className="grid grid-cols-1 gap-3 border-t border-[var(--line)] bg-[#f9faff] p-3.5 @min-[44rem]:grid-cols-2"
                                     >
                                       {catProducts.map((product) => {
                                         const qty = shoppingList[product.id] || 0;
                                         return (
                                           <div
                                             key={product.id}
-                                            className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 ${
+                                            className={`flex flex-wrap items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 ${
                                               qty > 0
                                                 ? 'border-[var(--brand)] bg-white'
                                                 : 'border-[var(--line)] bg-white/90'
                                             }`}
                                           >
-                                            <div className="flex min-w-0 items-center gap-3">
+                                            <div className="flex min-w-[10rem] flex-1 items-center gap-3">
                                               <ProductIllustration
                                                 id={product.id}
                                                 name={product.name}
@@ -1200,7 +1257,7 @@ export function AccessibilityPanel({
                                                 borderTint={product.borderTint}
                                               />
                                               <div className="min-w-0">
-                                                <div className="truncate text-[1.02rem] font-black text-[var(--ink)]">
+                                                <div className="line-clamp-2 text-[1.02rem] font-black leading-snug text-[var(--ink)]">
                                                   {product.name}
                                                 </div>
                                                 <div className="text-[0.92rem] font-extrabold tabular-nums text-[var(--brand-dark)]">
@@ -1209,7 +1266,7 @@ export function AccessibilityPanel({
                                               </div>
                                             </div>
 
-                                            <div className="flex shrink-0 items-center gap-2">
+                                            <div className="ml-auto flex shrink-0 items-center gap-2">
                                               <button
                                                 type="button"
                                                 disabled={qty === 0}
@@ -1217,11 +1274,11 @@ export function AccessibilityPanel({
                                                 onClick={() =>
                                                   handleAdjustShoppingItem(product.id, -1)
                                                 }
-                                                className="min-h-[42px] min-w-[42px] rounded-xl border border-[#cbd5e1] bg-[#f2f4ff] text-[1.1rem] font-black text-[var(--brand-dark)] transition hover:bg-[#e1e6ff] disabled:cursor-not-allowed disabled:opacity-45"
+                                                className="min-h-[2.625rem] min-w-[2.625rem] rounded-xl border border-[#cbd5e1] bg-[#f2f4ff] text-[1.1rem] font-black text-[var(--brand-dark)] transition hover:bg-[#e1e6ff] disabled:cursor-not-allowed disabled:opacity-45"
                                               >
                                                 −
                                               </button>
-                                              <span className="min-w-[24px] text-center text-[1.06rem] font-black tabular-nums">
+                                              <span className="min-w-[1.5rem] text-center text-[1.06rem] font-black tabular-nums">
                                                 {qty}
                                               </span>
                                               <button
@@ -1230,7 +1287,7 @@ export function AccessibilityPanel({
                                                 onClick={() =>
                                                   handleAdjustShoppingItem(product.id, 1)
                                                 }
-                                                className="min-h-[42px] min-w-[42px] rounded-xl border border-[#cbd5e1] bg-[#f2f4ff] text-[1.1rem] font-black text-[var(--brand-dark)] transition hover:bg-[#e1e6ff]"
+                                                className="min-h-[2.625rem] min-w-[2.625rem] rounded-xl border border-[#cbd5e1] bg-[#f2f4ff] text-[1.1rem] font-black text-[var(--brand-dark)] transition hover:bg-[#e1e6ff]"
                                               >
                                                 ＋
                                               </button>
@@ -1271,7 +1328,7 @@ export function AccessibilityPanel({
                             type="button"
                             disabled={authBusy}
                             onClick={() => void onSignOutTeacher()}
-                            className="min-h-[38px] rounded-lg border border-[var(--line)] bg-[#f4f6fc] px-3 py-1 text-[0.88rem] font-black text-[var(--ink)] transition hover:bg-[#e8ecf7] disabled:opacity-50"
+                            className="min-h-[2.375rem] rounded-lg border border-[var(--line)] bg-[#f4f6fc] px-3 py-1 text-[0.88rem] font-black text-[var(--ink)] transition hover:bg-[#e8ecf7] disabled:opacity-50"
                           >
                             Αποσύνδεση
                           </button>
@@ -1320,7 +1377,7 @@ export function AccessibilityPanel({
                                   prev === category.id ? null : category.id
                                 )
                               }
-                              className={`flex min-h-[54px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition ${
+                              className={`flex min-h-[3.375rem] w-full items-center justify-between gap-3 px-4 py-3 text-left transition ${
                                 isOpen
                                   ? 'bg-[var(--brand-soft)] text-[var(--brand-dark)]'
                                   : 'bg-white text-[var(--ink)] hover:bg-[#f4f6fc]'
@@ -1363,40 +1420,34 @@ export function AccessibilityPanel({
                                     <button
                                       type="button"
                                       onClick={() => startCreateProductInCategory(category.id)}
-                                      className="min-h-[42px] shrink-0 rounded-xl bg-[var(--brand)] px-4 py-2 text-[0.92rem] font-black text-white shadow-[0_4px_10px_rgba(66,99,235,0.18)] transition hover:bg-[var(--brand-dark)]"
+                                      className="min-h-[2.625rem] shrink-0 rounded-xl bg-[var(--brand)] px-4 py-2 text-[0.92rem] font-black text-white shadow-[0_4px_10px_rgba(66,99,235,0.18)] transition hover:bg-[var(--brand-dark)]"
                                     >
                                       ＋ Προσθήκη προϊόντος εδώ
                                     </button>
                                   </div>
                                 ) : (
-                                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                                  <div className="grid grid-cols-1 gap-3 @min-[44rem]:grid-cols-2">
                                     {catProducts.map((product) => {
                                       const isEnabled = enabledProductIds.has(product.id);
                                       const isOwner = canEditSharedProduct(product, authUser);
                                       const canEdit = Boolean(onUpdateSharedProduct) && isOwner;
                                       const canDelete = Boolean(onDeleteSharedProduct) && isOwner;
-                                      const rowGridClass =
-                                        canEdit && canDelete
-                                          ? 'grid-cols-[minmax(0,1fr)_88px_44px_44px]'
-                                          : canEdit || canDelete
-                                            ? 'grid-cols-[minmax(0,1fr)_88px_44px]'
-                                            : 'grid-cols-[minmax(0,1fr)_88px]';
 
                                       return (
                                         <div
                                           key={product.id}
-                                          className={`grid items-center gap-2.5 rounded-xl border bg-white px-3.5 py-2.5 ${
+                                          className={`flex flex-wrap items-center justify-between gap-2.5 rounded-xl border bg-white px-3.5 py-2.5 ${
                                             editingProductId === product.id
                                               ? 'border-[var(--brand)] ring-2 ring-[var(--brand)]/20'
                                               : 'border-[var(--line)]'
-                                          } ${rowGridClass}`}
+                                          }`}
                                         >
-                                          <label className="grid min-w-0 cursor-pointer grid-cols-[24px_42px_minmax(0,1fr)] items-center gap-3">
+                                          <label className="flex min-w-[10.5rem] flex-1 cursor-pointer items-center gap-2.5">
                                             <input
                                               type="checkbox"
                                               checked={isEnabled}
                                               onChange={() => onToggleProductEnabled(product.id)}
-                                              className="h-6 w-6 accent-[var(--brand)]"
+                                              className="h-[1.5rem] w-[1.5rem] shrink-0 accent-[var(--brand)]"
                                             />
                                             <ProductIllustration
                                               id={product.id}
@@ -1406,52 +1457,54 @@ export function AccessibilityPanel({
                                               tint={product.tint}
                                               borderTint={product.borderTint}
                                             />
-                                            <span className="break-words text-[1.04rem] font-bold leading-snug text-[var(--ink)]">
+                                            <span className="min-w-0 break-words text-[1.02rem] font-bold leading-snug text-[var(--ink)]">
                                               {product.name}
                                             </span>
                                           </label>
-                                          <DecimalEuroInput
-                                            value={product.price}
-                                            min={0.1}
-                                            ariaLabel={`Τιμή για ${product.name} σε ευρώ (δέχεται και δεκαδικά π.χ. 1,50)`}
-                                            onCommit={(nextPrice) =>
-                                              onProductPriceChange(product.id, nextPrice)
-                                            }
-                                            className="min-h-[46px] w-full rounded-xl border border-[#c8d0e0] bg-white px-2.5 py-1.5 text-center text-[1.05rem] font-extrabold tabular-nums text-[var(--ink)]"
-                                          />
-                                          {canEdit && (
-                                            <button
-                                              type="button"
-                                              aria-label={`Επεξεργασία ${product.name}`}
-                                              title="Επεξεργασία προϊόντος (όνομα, κατηγορία, εικόνα)"
-                                              onClick={() => startEditProduct(product)}
-                                              className="grid min-h-[44px] min-w-[44px] place-items-center rounded-xl border border-[#c9d3f8] bg-[#f4f7ff] text-[1.02rem] text-[var(--brand-dark)] transition hover:bg-[#e5ebff]"
-                                            >
-                                              ✏️
-                                            </button>
-                                          )}
-                                          {canDelete && onDeleteSharedProduct && (
-                                            <button
-                                              type="button"
-                                              disabled={deletingId === product.id}
-                                              aria-label={`Διαγραφή ${product.name}`}
-                                              title="Διαγραφή προϊόντος"
-                                              onClick={async () => {
-                                                setDeletingId(product.id);
-                                                try {
-                                                  await onDeleteSharedProduct(product.id);
-                                                  if (editingProductId === product.id) {
-                                                    resetProductForm('other');
+                                          <div className="ml-auto flex shrink-0 items-center gap-2">
+                                            <DecimalEuroInput
+                                              value={product.price}
+                                              min={0.1}
+                                              ariaLabel={`Τιμή για ${product.name} σε ευρώ (δέχεται και δεκαδικά π.χ. 1,50)`}
+                                              onCommit={(nextPrice) =>
+                                                onProductPriceChange(product.id, nextPrice)
+                                              }
+                                              className="min-h-[2.875rem] w-[5.5rem] rounded-xl border border-[#c8d0e0] bg-white px-2.5 py-1.5 text-center text-[1.05rem] font-extrabold tabular-nums text-[var(--ink)]"
+                                            />
+                                            {canEdit && (
+                                              <button
+                                                type="button"
+                                                aria-label={`Επεξεργασία ${product.name}`}
+                                                title="Επεξεργασία προϊόντος (όνομα, κατηγορία, εικόνα)"
+                                                onClick={() => startEditProduct(product)}
+                                                className="grid min-h-[2.75rem] min-w-[2.75rem] place-items-center rounded-xl border border-[#c9d3f8] bg-[#f4f7ff] text-[1.02rem] text-[var(--brand-dark)] transition hover:bg-[#e5ebff]"
+                                              >
+                                                ✏️
+                                              </button>
+                                            )}
+                                            {canDelete && onDeleteSharedProduct && (
+                                              <button
+                                                type="button"
+                                                disabled={deletingId === product.id}
+                                                aria-label={`Διαγραφή ${product.name}`}
+                                                title="Διαγραφή προϊόντος"
+                                                onClick={async () => {
+                                                  setDeletingId(product.id);
+                                                  try {
+                                                    await onDeleteSharedProduct(product.id);
+                                                    if (editingProductId === product.id) {
+                                                      resetProductForm('other');
+                                                    }
+                                                  } finally {
+                                                    setDeletingId(null);
                                                   }
-                                                } finally {
-                                                  setDeletingId(null);
-                                                }
-                                              }}
-                                              className="grid min-h-[44px] min-w-[44px] place-items-center rounded-xl border border-[#f3d1cd] bg-[#fff5f5] text-[1.05rem] text-[#b42318] transition hover:bg-[#fee4e2] disabled:opacity-45"
-                                            >
-                                              🗑️
-                                            </button>
-                                          )}
+                                                }}
+                                                className="grid min-h-[2.75rem] min-w-[2.75rem] place-items-center rounded-xl border border-[#f3d1cd] bg-[#fff5f5] text-[1.05rem] text-[#b42318] transition hover:bg-[#fee4e2] disabled:opacity-45"
+                                              >
+                                                🗑️
+                                              </button>
+                                            )}
+                                          </div>
                                         </div>
                                       );
                                     })}
@@ -1479,7 +1532,7 @@ export function AccessibilityPanel({
                             setActiveManagePanel('product');
                             scrollManageSectionIntoView();
                           }}
-                          className={`min-h-[50px] rounded-xl border-2 px-5 py-2.5 text-[1rem] font-black transition ${
+                          className={`min-h-[3.125rem] rounded-xl border-2 px-5 py-2.5 text-[1rem] font-black transition ${
                             activeManagePanel === 'product'
                               ? 'border-[var(--brand)] bg-[var(--brand)] text-white shadow-[0_6px_14px_rgba(66,99,235,0.22)]'
                               : 'border-[#c9d3f8] bg-white text-[var(--brand-dark)] hover:border-[var(--brand)] hover:bg-[#f4f7ff]'
@@ -1505,7 +1558,7 @@ export function AccessibilityPanel({
                               setActiveManagePanel('categories');
                               scrollManageSectionIntoView();
                             }}
-                            className={`min-h-[50px] rounded-xl border-2 px-5 py-2.5 text-[1rem] font-black transition ${
+                            className={`min-h-[3.125rem] rounded-xl border-2 px-5 py-2.5 text-[1rem] font-black transition ${
                               activeManagePanel === 'categories'
                                 ? 'border-[var(--brand)] bg-[var(--brand)] text-white shadow-[0_6px_14px_rgba(66,99,235,0.22)]'
                                 : 'border-[var(--line)] bg-white text-[var(--ink)] hover:border-[var(--brand)] hover:bg-[#f4f7ff]'
@@ -1535,7 +1588,7 @@ export function AccessibilityPanel({
                                   type="button"
                                   disabled={authBusy}
                                   onClick={() => void onSignInTeacher()}
-                                  className="min-h-[48px] shrink-0 whitespace-nowrap rounded-xl bg-[var(--brand)] px-5 py-2.5 text-[0.98rem] font-black text-white shadow-[0_6px_14px_rgba(66,99,235,0.2)] transition hover:bg-[var(--brand-dark)] disabled:opacity-50"
+                                  className="min-h-[3rem] shrink-0 rounded-xl bg-[var(--brand)] px-5 py-2.5 text-center text-[0.98rem] font-black text-white shadow-[0_6px_14px_rgba(66,99,235,0.2)] transition hover:bg-[var(--brand-dark)] disabled:opacity-50"
                                 >
                                   {authBusy ? 'Σύνδεση...' : 'Σύνδεση εκπαιδευτικού (Google)'}
                                 </button>
@@ -1544,7 +1597,7 @@ export function AccessibilityPanel({
                           ) : (
                             <div>
                               <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
-                                <div>
+                                <div className="min-w-0">
                                   <p className="m-0 text-[1.08rem] font-black text-[var(--brand-dark)]">
                                     {editingProductId
                                       ? '✏️ Επεξεργασία προϊόντος'
@@ -1562,7 +1615,7 @@ export function AccessibilityPanel({
                                       resetProductForm('other');
                                       setCreateFeedback(null);
                                     }}
-                                    className="min-h-[38px] rounded-xl border border-[var(--line)] bg-[#f4f6fc] px-3.5 py-1.5 text-[0.88rem] font-black text-[var(--ink)] transition hover:bg-[#e8ecf7]"
+                                    className="min-h-[2.375rem] rounded-xl border border-[var(--line)] bg-[#f4f6fc] px-3.5 py-1.5 text-[0.88rem] font-black text-[var(--ink)] transition hover:bg-[#e8ecf7]"
                                   >
                                     ✕ Ακύρωση επεξεργασίας
                                   </button>
@@ -1570,14 +1623,14 @@ export function AccessibilityPanel({
                                   <button
                                     type="button"
                                     onClick={() => setActiveManagePanel('none')}
-                                    className="min-h-[38px] rounded-xl border border-[var(--line)] bg-[#f4f6fc] px-3 py-1.5 text-[0.86rem] font-black text-[var(--muted)] transition hover:bg-[#e8ecf7]"
+                                    className="min-h-[2.375rem] rounded-xl border border-[var(--line)] bg-[#f4f6fc] px-3 py-1.5 text-[0.86rem] font-black text-[var(--muted)] transition hover:bg-[#e8ecf7]"
                                   >
                                     ✕ Κλείσιμο
                                   </button>
                                 )}
                               </div>
 
-                              <div className="grid grid-cols-1 gap-4 sm:grid-cols-[120px_minmax(0,1fr)] sm:items-start">
+                              <div className="grid grid-cols-1 gap-4 @min-[36rem]:grid-cols-[7.5rem_minmax(0,1fr)] @min-[36rem]:items-start">
                                 {/* Live Photo Preview */}
                                 <div className="flex flex-col items-center gap-2">
                                   <ProductIllustration
@@ -1592,7 +1645,7 @@ export function AccessibilityPanel({
                                     <button
                                       type="button"
                                       onClick={handleCyclePhoto}
-                                      className="min-h-[38px] w-full rounded-lg border border-[var(--line)] bg-[#f4f6fc] px-2.5 py-1 text-[0.86rem] font-black text-[var(--brand-dark)] transition hover:bg-[#e5eaf9]"
+                                      className="min-h-[2.375rem] w-full rounded-lg border border-[var(--line)] bg-[#f4f6fc] px-2.5 py-1 text-[0.86rem] font-black text-[var(--brand-dark)] transition hover:bg-[#e5eaf9]"
                                     >
                                       🔄 Άλλη ({photoIndex + 1}/{photoCandidates.length})
                                     </button>
@@ -1601,7 +1654,7 @@ export function AccessibilityPanel({
 
                                 {/* Title, Category, Price & Image Picker */}
                                 <div className="space-y-3">
-                                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,260px)_112px]">
+                                  <div className="grid grid-cols-1 gap-3 @min-[42rem]:grid-cols-[minmax(0,1fr)_minmax(0,15rem)_6.75rem]">
                                     <label className="grid gap-1 text-[0.95rem] font-extrabold text-[var(--ink)]">
                                       Τίτλος προϊόντος
                                       <input
@@ -1614,12 +1667,12 @@ export function AccessibilityPanel({
                                           setCreateFeedback(null);
                                         }}
                                         placeholder="π.χ. Αχλάδια, Τυρόπιτα"
-                                        className="min-h-[48px] w-full rounded-xl border border-[#c8d0e0] bg-white px-3.5 py-2 text-[1rem] font-bold text-[var(--ink)]"
+                                        className="min-h-[3rem] w-full rounded-xl border border-[#c8d0e0] bg-white px-3.5 py-2 text-[1rem] font-bold text-[var(--ink)]"
                                       />
                                     </label>
 
                                     <div className="grid gap-1 text-[0.95rem] font-extrabold text-[var(--ink)]">
-                                      <div className="flex items-center justify-between gap-2">
+                                      <div className="flex flex-wrap items-center justify-between gap-2">
                                         <label htmlFor="newProductCategorySelect">Κατηγορία</label>
                                         {onCreateCategory && (
                                           <button
@@ -1641,7 +1694,7 @@ export function AccessibilityPanel({
                                         onChange={(e) =>
                                           setNewCategory(e.target.value as ProductCategoryId)
                                         }
-                                        className="min-h-[48px] w-full rounded-xl border border-[#c8d0e0] bg-white px-3 py-2 text-[0.98rem] font-bold text-[var(--ink)]"
+                                        className="min-h-[3rem] w-full rounded-xl border border-[#c8d0e0] bg-white px-3 py-2 text-[0.98rem] font-bold text-[var(--ink)]"
                                       >
                                         {categories.map((category) => (
                                           <option key={category.id} value={category.id}>
@@ -1658,7 +1711,7 @@ export function AccessibilityPanel({
                                         min={0.1}
                                         ariaLabel="Τιμή προϊόντος σε ευρώ"
                                         onCommit={(val) => setNewPrice(val)}
-                                        className="min-h-[48px] w-full rounded-xl border border-[#c8d0e0] bg-white px-2.5 py-2 text-center text-[1.05rem] font-extrabold tabular-nums text-[var(--ink)]"
+                                        className="min-h-[3rem] w-full rounded-xl border border-[#c8d0e0] bg-white px-2.5 py-2 text-center text-[1.05rem] font-extrabold tabular-nums text-[var(--ink)]"
                                       />
                                     </label>
                                   </div>
@@ -1684,7 +1737,7 @@ export function AccessibilityPanel({
                                               role="radio"
                                               aria-checked={selected}
                                               onClick={() => setInlineCategoryIcon(icon)}
-                                              className={`grid h-9 w-9 place-items-center rounded-lg border text-[1.1rem] transition ${
+                                              className={`grid h-[2.25rem] w-[2.25rem] place-items-center rounded-lg border text-[1.1rem] transition ${
                                                 selected
                                                   ? 'border-[var(--brand)] bg-white ring-2 ring-[var(--brand)]/30'
                                                   : 'border-[#c8d0e0] bg-white/80 hover:bg-white'
@@ -1706,7 +1759,7 @@ export function AccessibilityPanel({
                                             setInlineCategoryError('');
                                           }}
                                           placeholder="π.χ. Σνακ, Κατεψυγμένα"
-                                          className="min-h-[42px] min-w-[180px] flex-1 rounded-xl border border-[#c8d0e0] bg-white px-3 py-1.5 text-[0.95rem] font-bold text-[var(--ink)]"
+                                          className="min-h-[2.625rem] min-w-[10rem] flex-1 rounded-xl border border-[#c8d0e0] bg-white px-3 py-1.5 text-[0.95rem] font-bold text-[var(--ink)]"
                                         />
                                         <button
                                           type="button"
@@ -1715,7 +1768,7 @@ export function AccessibilityPanel({
                                             inlineCategoryLabel.trim().length === 0
                                           }
                                           onClick={() => void handleCreateCategoryInline()}
-                                          className="min-h-[42px] rounded-xl bg-[var(--brand)] px-4 py-1.5 text-[0.92rem] font-black text-white transition hover:bg-[var(--brand-dark)] disabled:cursor-not-allowed disabled:opacity-50"
+                                          className="min-h-[2.625rem] rounded-xl bg-[var(--brand)] px-4 py-1.5 text-[0.92rem] font-black text-white transition hover:bg-[var(--brand-dark)] disabled:cursor-not-allowed disabled:opacity-50"
                                         >
                                           {inlineCategoryBusy
                                             ? 'Αποθήκευση...'
@@ -1727,7 +1780,7 @@ export function AccessibilityPanel({
                                             setInlineCategoryOpen(false);
                                             setInlineCategoryError('');
                                           }}
-                                          className="min-h-[42px] rounded-xl border border-[var(--line)] bg-white px-3.5 py-1.5 text-[0.9rem] font-extrabold text-[var(--muted)] transition hover:bg-[#eef1f8]"
+                                          className="min-h-[2.625rem] rounded-xl border border-[var(--line)] bg-white px-3.5 py-1.5 text-[0.9rem] font-extrabold text-[var(--muted)] transition hover:bg-[#eef1f8]"
                                         >
                                           Ακύρωση
                                         </button>
@@ -1763,7 +1816,7 @@ export function AccessibilityPanel({
                                               setPhotoCleared(false);
                                               setCreateFeedback(null);
                                             }}
-                                            className={`min-h-[36px] rounded-lg px-3 py-1 text-[0.86rem] font-black transition ${
+                                            className={`min-h-[2.25rem] rounded-lg px-3 py-1 text-[0.86rem] font-black transition ${
                                               imageInputMode === 'auto'
                                                 ? 'bg-[var(--brand)] text-white shadow-sm'
                                                 : 'text-[var(--muted)] hover:bg-[#f4f6fc] hover:text-[var(--ink)]'
@@ -1779,7 +1832,7 @@ export function AccessibilityPanel({
                                               setPhotoCleared(false);
                                               setCreateFeedback(null);
                                             }}
-                                            className={`min-h-[36px] rounded-lg px-3 py-1 text-[0.86rem] font-black transition ${
+                                            className={`min-h-[2.25rem] rounded-lg px-3 py-1 text-[0.86rem] font-black transition ${
                                               imageInputMode === 'file'
                                                 ? 'bg-[var(--brand)] text-white shadow-sm'
                                                 : 'text-[var(--muted)] hover:bg-[#f4f6fc] hover:text-[var(--ink)]'
@@ -1795,7 +1848,7 @@ export function AccessibilityPanel({
                                               setPhotoCleared(false);
                                               setCreateFeedback(null);
                                             }}
-                                            className={`min-h-[36px] rounded-lg px-3 py-1 text-[0.86rem] font-black transition ${
+                                            className={`min-h-[2.25rem] rounded-lg px-3 py-1 text-[0.86rem] font-black transition ${
                                               imageInputMode === 'url'
                                                 ? 'bg-[var(--brand)] text-white shadow-sm'
                                                 : 'text-[var(--muted)] hover:bg-[#f4f6fc] hover:text-[var(--ink)]'
@@ -1814,7 +1867,7 @@ export function AccessibilityPanel({
                                               setExistingProductImage('');
                                               clearUploadedFile();
                                             }}
-                                            className="min-h-[38px] rounded-xl border border-[var(--line)] bg-white px-3 py-1 text-[0.84rem] font-extrabold text-[var(--muted)] transition hover:bg-[#f1f3f8]"
+                                            className="min-h-[2.375rem] rounded-xl border border-[var(--line)] bg-white px-3 py-1 text-[0.84rem] font-extrabold text-[var(--muted)] transition hover:bg-[#f1f3f8]"
                                           >
                                             ✕ Χωρίς εικόνα
                                           </button>
@@ -1831,7 +1884,7 @@ export function AccessibilityPanel({
                                             setPhotoCleared(false);
                                             void runPhotoSearch(newTitle);
                                           }}
-                                          className="min-h-[42px] rounded-xl border border-[#c8d0e0] bg-white px-3.5 py-1.5 text-[0.92rem] font-black text-[var(--brand-dark)] transition hover:border-[var(--brand)] hover:bg-[#f4f7ff] disabled:opacity-50"
+                                          className="min-h-[2.625rem] rounded-xl border border-[#c8d0e0] bg-white px-3.5 py-1.5 text-[0.92rem] font-black text-[var(--brand-dark)] transition hover:border-[var(--brand)] hover:bg-[#f4f7ff] disabled:opacity-50"
                                         >
                                           {photoLoading ? 'Αναζήτηση...' : '🔍 Εύρεση από τον τίτλο'}
                                         </button>
@@ -1855,7 +1908,7 @@ export function AccessibilityPanel({
                                           type="button"
                                           disabled={imagePrepBusy}
                                           onClick={() => fileInputRef.current?.click()}
-                                          className="min-h-[44px] rounded-xl border border-[#c8d0e0] bg-white px-4 py-2 text-[0.95rem] font-black text-[var(--brand-dark)] transition hover:border-[var(--brand)] hover:bg-[#f4f7ff] disabled:opacity-50"
+                                          className="min-h-[2.75rem] rounded-xl border border-[#c8d0e0] bg-white px-4 py-2 text-[0.95rem] font-black text-[var(--brand-dark)] transition hover:border-[var(--brand)] hover:bg-[#f4f7ff] disabled:opacity-50"
                                         >
                                           {imagePrepBusy
                                             ? 'Επεξεργασία εικόνας...'
@@ -1883,7 +1936,7 @@ export function AccessibilityPanel({
                                           setCreateFeedback(null);
                                         }}
                                         placeholder="Επικολλήστε σύνδεσμο εικόνας (https://...)"
-                                        className="min-h-[44px] w-full rounded-xl border border-[#c8d0e0] bg-white px-3.5 py-2 text-[0.95rem] font-semibold text-[var(--ink)]"
+                                        className="min-h-[2.75rem] w-full rounded-xl border border-[#c8d0e0] bg-white px-3.5 py-2 text-[0.95rem] font-semibold text-[var(--ink)]"
                                       />
                                     )}
                                   </div>
@@ -1895,7 +1948,7 @@ export function AccessibilityPanel({
                                         createBusy || imagePrepBusy || newTitle.trim().length === 0
                                       }
                                       onClick={() => void handleSubmitNewProduct()}
-                                      className="min-h-[48px] rounded-xl bg-[var(--success)] px-5 py-2.5 text-[1rem] font-black text-white shadow-[0_6px_14px_rgba(21,128,61,0.2)] transition hover:bg-[#166534] disabled:cursor-not-allowed disabled:opacity-50"
+                                      className="min-h-[3rem] rounded-xl bg-[var(--success)] px-5 py-2.5 text-[1rem] font-black text-white shadow-[0_6px_14px_rgba(21,128,61,0.2)] transition hover:bg-[#166534] disabled:cursor-not-allowed disabled:opacity-50"
                                     >
                                       {createBusy
                                         ? 'Αποθήκευση...'
@@ -1945,7 +1998,7 @@ export function AccessibilityPanel({
                                     type="button"
                                     disabled={authBusy}
                                     onClick={() => void onSignInTeacher()}
-                                    className="min-h-[48px] shrink-0 whitespace-nowrap rounded-xl bg-[var(--brand)] px-5 py-2.5 text-[0.98rem] font-black text-white shadow-[0_6px_14px_rgba(66,99,235,0.2)] transition hover:bg-[var(--brand-dark)] disabled:opacity-50"
+                                    className="min-h-[3rem] shrink-0 rounded-xl bg-[var(--brand)] px-5 py-2.5 text-center text-[0.98rem] font-black text-white shadow-[0_6px_14px_rgba(66,99,235,0.2)] transition hover:bg-[var(--brand-dark)] disabled:opacity-50"
                                   >
                                     {authBusy ? 'Σύνδεση...' : 'Σύνδεση εκπαιδευτικού (Google)'}
                                   </button>
@@ -1953,7 +2006,7 @@ export function AccessibilityPanel({
                                 <button
                                   type="button"
                                   onClick={() => setActiveManagePanel('none')}
-                                  className="min-h-[48px] rounded-xl border border-[var(--line)] bg-[#f4f6fc] px-3.5 py-2 text-[0.9rem] font-black text-[var(--muted)] transition hover:bg-[#e8ecf7]"
+                                  className="min-h-[3rem] rounded-xl border border-[var(--line)] bg-[#f4f6fc] px-3.5 py-2 text-[0.9rem] font-black text-[var(--muted)] transition hover:bg-[#e8ecf7]"
                                 >
                                   ✕ Κλείσιμο
                                 </button>
@@ -1962,7 +2015,7 @@ export function AccessibilityPanel({
                           ) : (
                             <>
                               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                                <div>
+                                <div className="min-w-0">
                                   <p className="m-0 text-[1.08rem] font-black text-[var(--ink)]">
                                     🏷️ Διαχείριση κατηγοριών προϊόντων
                                   </p>
@@ -1974,7 +2027,7 @@ export function AccessibilityPanel({
                                 <button
                                   type="button"
                                   onClick={() => setActiveManagePanel('none')}
-                                  className="min-h-[38px] rounded-xl border border-[var(--line)] bg-[#f4f6fc] px-3 py-1.5 text-[0.86rem] font-black text-[var(--muted)] transition hover:bg-[#e8ecf7]"
+                                  className="min-h-[2.375rem] rounded-xl border border-[var(--line)] bg-[#f4f6fc] px-3 py-1.5 text-[0.86rem] font-black text-[var(--muted)] transition hover:bg-[#e8ecf7]"
                                 >
                                   ✕ Κλείσιμο
                                 </button>
@@ -1995,7 +2048,7 @@ export function AccessibilityPanel({
                                         role="radio"
                                         aria-checked={selected}
                                         onClick={() => setNewCategoryIcon(icon)}
-                                        className={`grid h-10 w-10 place-items-center rounded-xl border text-[1.18rem] transition ${
+                                        className={`grid h-[2.5rem] w-[2.5rem] place-items-center rounded-xl border text-[1.18rem] transition ${
                                           selected
                                             ? 'border-[var(--brand)] bg-white ring-2 ring-[var(--brand)]/30'
                                             : 'border-[#c8d0e0] bg-white/80 hover:bg-white'
@@ -2019,13 +2072,13 @@ export function AccessibilityPanel({
                                       setLastCreatedCategoryId(null);
                                     }}
                                     placeholder="Όνομα νέας κατηγορίας (π.χ. Σνακ, Κρεοπωλείο)"
-                                    className="min-h-[46px] min-w-[210px] flex-1 rounded-xl border border-[#c8d0e0] bg-white px-3.5 py-2 text-[0.98rem] font-bold text-[var(--ink)]"
+                                    className="min-h-[2.875rem] min-w-[11rem] flex-1 rounded-xl border border-[#c8d0e0] bg-white px-3.5 py-2 text-[0.98rem] font-bold text-[var(--ink)]"
                                   />
                                   <button
                                     type="button"
                                     disabled={categoryBusy || newCategoryLabel.trim().length === 0}
                                     onClick={() => void handleCreateCategoryCard()}
-                                    className="min-h-[46px] shrink-0 rounded-xl bg-[var(--brand)] px-4.5 py-2 text-[0.96rem] font-black text-white shadow-[0_4px_12px_rgba(66,99,235,0.18)] transition hover:bg-[var(--brand-dark)] disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="min-h-[2.875rem] shrink-0 rounded-xl bg-[var(--brand)] px-4.5 py-2 text-[0.96rem] font-black text-white shadow-[0_4px_12px_rgba(66,99,235,0.18)] transition hover:bg-[var(--brand-dark)] disabled:cursor-not-allowed disabled:opacity-50"
                                   >
                                     {categoryBusy ? 'Αποθήκευση...' : '＋ Προσθήκη κατηγορίας'}
                                   </button>
@@ -2049,7 +2102,7 @@ export function AccessibilityPanel({
                                         onClick={() =>
                                           startCreateProductInCategory(lastCreatedCategoryId)
                                         }
-                                        className="min-h-[36px] rounded-lg border border-[var(--brand)]/35 bg-[var(--brand-soft)] px-3 py-1 text-[0.86rem] font-black text-[var(--brand-dark)] transition hover:bg-[#dce2ff]"
+                                        className="min-h-[2.25rem] rounded-lg border border-[var(--brand)]/35 bg-[var(--brand-soft)] px-3 py-1 text-[0.86rem] font-black text-[var(--brand-dark)] transition hover:bg-[#dce2ff]"
                                       >
                                         ＋ Πρόσθεσε προϊόν σε αυτήν →
                                       </button>
@@ -2061,7 +2114,7 @@ export function AccessibilityPanel({
                               {categories.some(
                                 (c) => !BUILTIN_CATEGORY_ID_SET.has(c.id) && c.isCustom
                               ) && (
-                                <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                                <div className="mt-3.5 grid grid-cols-1 gap-2.5 @min-[32rem]:grid-cols-2 @min-[52rem]:grid-cols-3">
                                   {categories
                                     .filter((c) => !BUILTIN_CATEGORY_ID_SET.has(c.id) && c.isCustom)
                                     .map((category) => {
@@ -2100,7 +2153,7 @@ export function AccessibilityPanel({
                                                       setConfirmDeleteCategoryId(null);
                                                     }
                                                   }}
-                                                  className="min-h-[34px] rounded-lg bg-[#b42318] px-3 py-1 text-[0.84rem] font-black text-white transition hover:bg-[#912018] disabled:opacity-50"
+                                                  className="min-h-[2.125rem] rounded-lg bg-[#b42318] px-3 py-1 text-[0.84rem] font-black text-white transition hover:bg-[#912018] disabled:opacity-50"
                                                 >
                                                   {deletingCategoryId === category.id
                                                     ? 'Διαγραφή...'
@@ -2110,7 +2163,7 @@ export function AccessibilityPanel({
                                                   type="button"
                                                   disabled={deletingCategoryId === category.id}
                                                   onClick={() => setConfirmDeleteCategoryId(null)}
-                                                  className="min-h-[34px] rounded-lg border border-[var(--line)] bg-white px-3 py-1 text-[0.84rem] font-extrabold text-[var(--ink)] transition hover:bg-[#eef1f8]"
+                                                  className="min-h-[2.125rem] rounded-lg border border-[var(--line)] bg-white px-3 py-1 text-[0.84rem] font-extrabold text-[var(--ink)] transition hover:bg-[#eef1f8]"
                                                 >
                                                   Άκυρο
                                                 </button>
@@ -2140,7 +2193,7 @@ export function AccessibilityPanel({
                                                   onClick={() =>
                                                     setConfirmDeleteCategoryId(category.id)
                                                   }
-                                                  className="grid min-h-[38px] min-w-[38px] shrink-0 place-items-center rounded-lg border border-[#f3d1cd] bg-[#fff5f5] text-[0.98rem] text-[#b42318] transition hover:bg-[#fee4e2]"
+                                                  className="grid min-h-[2.375rem] min-w-[2.375rem] shrink-0 place-items-center rounded-lg border border-[#f3d1cd] bg-[#fff5f5] text-[0.98rem] text-[#b42318] transition hover:bg-[#fee4e2]"
                                                 >
                                                   🗑️
                                                 </button>
@@ -2169,7 +2222,7 @@ export function AccessibilityPanel({
                       type="button"
                       aria-pressed={autoReadEnabled}
                       onClick={() => onToggleAutoRead(!autoReadEnabled)}
-                      className={`flex min-h-[60px] w-full items-center justify-between gap-3 rounded-xl border-2 px-5 py-3 text-left text-[1.08rem] font-extrabold transition ${
+                      className={`flex min-h-[3.75rem] w-full flex-wrap items-center justify-between gap-3 rounded-xl border-2 px-5 py-3 text-left text-[1.08rem] font-extrabold transition ${
                         autoReadEnabled
                           ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-dark)] shadow-[inset_0_0_0_1px_var(--brand)]'
                           : 'border-[var(--line)] bg-white text-[var(--ink)] hover:bg-[#eef1f8]'
@@ -2201,7 +2254,7 @@ export function AccessibilityPanel({
                               }, 40);
                             });
                           }}
-                          className="min-h-[42px] rounded-xl border border-[var(--warn-border)] bg-white px-4 py-1.5 text-[0.94rem] font-black text-[var(--warn-text)] transition hover:bg-[#ffedd5]"
+                          className="min-h-[2.625rem] rounded-xl border border-[var(--warn-border)] bg-white px-4 py-1.5 text-[0.94rem] font-black text-[var(--warn-text)] transition hover:bg-[#ffedd5]"
                         >
                           Οδηγίες ρύθμισης ήχου →
                         </button>
@@ -2214,7 +2267,7 @@ export function AccessibilityPanel({
           </div>
 
           {/* Modal Footer */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] bg-[#f8faff] px-6 py-4 sm:px-8">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] bg-[#f8faff] px-5 py-4 sm:px-8">
             {teacherModalTab === 'settings' ? (
               <div className="flex flex-wrap items-center gap-3.5">
                 <button
@@ -2227,7 +2280,7 @@ export function AccessibilityPanel({
                     resetProductForm('other');
                     onResetSettings();
                   }}
-                  className="min-h-[48px] rounded-xl border border-[#e7d6d2] bg-[#faf5f3] px-4 py-2 text-[0.96rem] font-black text-[#72544f] transition hover:bg-[#f2e8e4]"
+                  className="min-h-[3rem] rounded-xl border border-[#e7d6d2] bg-[#faf5f3] px-4 py-2 text-[0.96rem] font-black text-[#72544f] transition hover:bg-[#f2e8e4]"
                 >
                   ↺ Επαναφορά ρυθμίσεων
                 </button>
@@ -2243,7 +2296,7 @@ export function AccessibilityPanel({
             <button
               type="button"
               onClick={() => setCaregiverOpen(false)}
-              className="min-h-[50px] rounded-xl bg-[var(--brand)] px-7 py-2.5 text-[1.04rem] font-black text-white shadow-[0_6px_14px_rgba(66,99,235,0.22)] transition hover:bg-[var(--brand-dark)]"
+              className="min-h-[3.125rem] rounded-xl bg-[var(--brand)] px-7 py-2.5 text-[1.04rem] font-black text-white shadow-[0_6px_14px_rgba(66,99,235,0.22)] transition hover:bg-[var(--brand-dark)]"
             >
               ✓ Έτοιμο
             </button>

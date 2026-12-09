@@ -252,14 +252,14 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
 
     return (
       <section id="calculationStage" className="stage stage-focus-enter">
-        <div className="surface-shadow mb-5 flex flex-col items-start justify-between gap-4 rounded-[20px] border border-[var(--line)] bg-[var(--surface)] px-5 py-4 shadow-[0_10px_28px_rgba(38,49,88,0.06)] sm:flex-row sm:items-center sm:px-6">
+        <div className="surface-shadow mb-5 flex flex-col items-start justify-between gap-4 rounded-[1.25rem] border border-[var(--line)] bg-[var(--surface)] px-5 py-4 shadow-[0_10px_28px_rgba(38,49,88,0.06)] sm:flex-row sm:items-center sm:px-6">
           <div>
             <h2
               ref={headingRef}
               tabIndex={-1}
               className={`${
                 needsCalculation ? 'mb-1' : 'mb-0'
-              } text-[clamp(1.65rem,3.2vw,2.35rem)] font-black tracking-[-0.035em] [text-wrap:balance]`}
+              } text-[clamp(1.35rem,1.2rem+1.2vw,2.15rem)] font-black tracking-[-0.035em] [text-wrap:balance]`}
             >
               2. Υπολόγισε πόσο κοστίζουν όλα
             </h2>
@@ -276,20 +276,20 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
               onBackToShop();
             }}
             aria-label="Επιστροφή στις αγορές χωρίς να χαθεί το καλάθι"
-            className="min-h-[46px] w-full shrink-0 whitespace-nowrap rounded-xl border border-[var(--line)] bg-[#f8faff] px-4 py-2 text-[0.94rem] font-black text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.05)] transition hover:border-[var(--brand)]/40 hover:bg-[var(--brand-soft)] sm:w-auto"
+            className="min-h-[2.875rem] w-full shrink-0 rounded-xl border border-[var(--line)] bg-[#f8faff] px-4 py-2 text-center text-[0.94rem] font-black text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.05)] transition hover:border-[var(--brand)]/40 hover:bg-[var(--brand-soft)] sm:w-auto"
           >
             ← Πίσω στις αγορές
           </button>
         </div>
 
-        <div className="surface-shadow focus-panel mx-auto max-w-[740px] rounded-[20px] border border-[var(--line)] bg-[var(--surface)] p-5 shadow-[0_18px_50px_rgba(38,49,88,0.09)] sm:p-7">
-          <div className="mb-5 divide-y divide-dashed divide-[#dde3ee] rounded-[14px] bg-[#f6f7fc] px-4 py-1.5">
+        <div className="@container surface-shadow focus-panel mx-auto max-w-[48rem] rounded-[1.25rem] border border-[var(--line)] bg-[var(--surface)] p-5 shadow-[0_18px_50px_rgba(38,49,88,0.09)] sm:p-7">
+          <div className="mb-5 divide-y divide-dashed divide-[#dde3ee] rounded-[0.875rem] bg-[#f6f7fc] px-4 py-1.5">
             {chosenProducts.map((product) => {
               const qty = basket[product.id];
               return (
                 <div
                   key={product.id}
-                  className="flex items-center justify-between gap-3 py-2.5 text-[0.95rem]"
+                  className="flex flex-wrap items-center justify-between gap-2.5 py-2.5 text-[0.95rem]"
                 >
                   <div className="flex items-center gap-2.5">
                     <ProductIllustration
@@ -340,12 +340,12 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
               />
 
               <h3 className="mb-3 text-[1.15rem] font-black">Ποια πράξη χρειάζεται;</h3>
-          <div className="mb-5 flex gap-3">
+          <div className="mb-5 grid grid-cols-1 gap-3 @min-[24rem]:grid-cols-2">
             <button
               type="button"
               aria-pressed={selectedOperation === 'add'}
               onClick={() => handleSelectOperation('add')}
-              className={`min-h-[50px] flex-1 rounded-xl border-2 bg-[#32a46d] px-4 py-2.5 font-black text-white transition hover:brightness-95 ${
+              className={`min-h-[3.25rem] w-full rounded-xl border-2 bg-[#32a46d] px-4 py-2.5 font-black text-white transition hover:brightness-95 ${
                 selectedOperation === 'add'
                   ? 'border-[#0f172a] ring-4 ring-[#32a46d]/35 shadow-md'
                   : 'border-[#247a50]'
@@ -357,7 +357,7 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
               type="button"
               aria-pressed={selectedOperation === 'subtract'}
               onClick={() => handleSelectOperation('subtract')}
-              className={`min-h-[50px] flex-1 rounded-xl border-2 bg-[#de7b7b] px-4 py-2.5 font-black text-white transition hover:brightness-95 ${
+              className={`min-h-[3.25rem] w-full rounded-xl border-2 bg-[#de7b7b] px-4 py-2.5 font-black text-white transition hover:brightness-95 ${
                 selectedOperation === 'subtract'
                   ? 'border-[#0f172a] ring-4 ring-[#de7b7b]/35 shadow-md'
                   : 'border-[#b95b5b]'
@@ -378,14 +378,17 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
                     <button
                       type="button"
                       onClick={handleClearSlots}
-                      className="min-h-[34px] rounded-lg border border-[var(--line)] bg-white px-2.5 py-1 text-[0.8rem] font-black text-[var(--muted)] transition hover:bg-[#eef1f8]"
+                      className="min-h-[2.25rem] rounded-lg border border-[var(--line)] bg-white px-2.5 py-1 text-[0.8rem] font-black text-[var(--muted)] transition hover:bg-[#eef1f8]"
                     >
                       ↺ Άδειασε κουτάκια
                     </button>
                   )}
                 </div>
 
-                <div className="flex flex-wrap gap-2.5" aria-label="Προϊόντα για τοποθέτηση στην πράξη">
+                <div
+                  className="grid grid-cols-1 gap-2.5 @min-[22rem]:grid-cols-2 @min-[38rem]:grid-cols-3"
+                  aria-label="Προϊόντα για τοποθέτηση στην πράξη"
+                >
                   {expandedItems.map((product, sourceIdx) => {
                     const isPlaced = placedSet.has(sourceIdx);
                     return (
@@ -409,7 +412,7 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
                             ? `${product.name} (${formatEuro(product.price)}) — τοποθετήθηκε`
                             : `Τοποθέτησε ${product.name} (${formatEuro(product.price)}) στην πράξη`
                         }
-                        className={`flex min-h-[52px] items-center gap-2 rounded-xl border-2 px-3 py-2 text-left transition ${
+                        className={`flex min-h-[3.5rem] w-full items-center gap-2.5 rounded-xl border-2 px-3 py-2 text-left transition ${
                           isPlaced
                             ? 'cursor-default border-dashed border-[#cbd5e1] bg-white/55 opacity-50'
                             : 'cursor-grab border-[var(--brand)] bg-white shadow-[0_3px_10px_rgba(30,64,175,0.1)] hover:-translate-y-0.5 hover:bg-[var(--brand-soft)] active:cursor-grabbing'
@@ -448,13 +451,13 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
                 <div
                   role="group"
                   aria-label="Διάταξη πράξης"
-                  className="inline-flex rounded-xl border border-[var(--line)] bg-[#f3f5fc] p-1"
+                  className="inline-flex flex-wrap rounded-xl border border-[var(--line)] bg-[#f3f5fc] p-1"
                 >
                   <button
                     type="button"
                     aria-pressed={layoutMode === 'horizontal'}
                     onClick={() => setLayoutMode('horizontal')}
-                    className={`min-h-[38px] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
+                    className={`min-h-[2.375rem] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
                       layoutMode === 'horizontal'
                         ? 'bg-white text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.08)]'
                         : 'text-[var(--muted)] hover:text-[var(--ink)]'
@@ -466,7 +469,7 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
                     type="button"
                     aria-pressed={layoutMode === 'vertical'}
                     onClick={() => setLayoutMode('vertical')}
-                    className={`min-h-[38px] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
+                    className={`min-h-[2.375rem] rounded-lg px-3 py-1 text-[0.84rem] font-black transition ${
                       layoutMode === 'vertical'
                         ? 'bg-white text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.08)]'
                         : 'text-[var(--muted)] hover:text-[var(--ink)]'
@@ -511,7 +514,7 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
                               : `Άδεια θέση ${slotIdx + 1}. Σύρε εδώ ένα προϊόν.`
                           }
                           title={placedProduct ? 'Πάτησε για αφαίρεση' : 'Σύρε εδώ ένα προϊόν'}
-                          className={`flex min-h-[68px] min-w-[116px] items-center justify-center gap-2 rounded-xl border-2 px-3 py-2 transition ${
+                          className={`flex min-h-[4.25rem] min-w-[7.25rem] items-center justify-center gap-2 rounded-xl border-2 px-3 py-2 transition ${
                             placedProduct
                               ? 'border-[var(--brand)] bg-white text-[var(--brand-dark)] hover:bg-[#eef2ff]'
                               : isDragOver
@@ -542,10 +545,10 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
                       </div>
                     );
                   })}
-                  <span className="text-[1.6rem] font-black text-[var(--ink)]" aria-hidden="true">
-                    =
-                  </span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-2.5">
+                    <span className="text-[1.6rem] font-black text-[var(--ink)]" aria-hidden="true">
+                      =
+                    </span>
                     <input
                       id="totalAnswer"
                       type="text"
@@ -560,7 +563,7 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
                         setSolved(false);
                         setFeedback((prev) => (prev && !prev.good ? null : prev));
                       }}
-                      className="min-h-[68px] w-[114px] rounded-xl border-2 border-[var(--brand)] bg-white px-3 py-2 text-center text-[1.4rem] font-black tabular-nums text-[var(--brand-dark)]"
+                      className="min-h-[4.25rem] w-[7.25rem] rounded-xl border-2 border-[var(--brand)] bg-white px-3 py-2 text-center text-[1.4rem] font-black tabular-nums text-[var(--brand-dark)]"
                     />
                     <span className="text-[1.4rem] font-black text-[var(--ink)]">€</span>
                   </div>
@@ -657,7 +660,7 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
             <button
               type="button"
               onClick={handleCheckTotal}
-              className="min-h-[48px] rounded-xl bg-[var(--brand)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(66,99,235,0.2)] transition hover:bg-[var(--brand-dark)]"
+              className="min-h-[3rem] w-full rounded-xl bg-[var(--brand)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(66,99,235,0.2)] transition hover:bg-[var(--brand-dark)] @min-[24rem]:w-auto"
             >
               Έλεγχος απάντησης
             </button>
@@ -669,7 +672,7 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
                   clearAutoAdvance();
                   onContinueToPayment();
                 }}
-                className="min-h-[48px] rounded-xl bg-[var(--success)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(21,128,61,0.2)] transition hover:bg-[#166534]"
+                className="min-h-[3rem] w-full rounded-xl bg-[var(--success)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(21,128,61,0.2)] transition hover:bg-[#166534] @min-[24rem]:w-auto"
               >
                 Συνέχεια στην πληρωμή
               </button>
@@ -692,7 +695,7 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
                     type="button"
                     onClick={handleShowNextHint}
                     disabled={hintIndex >= HINTS.total.length}
-                    className="min-h-[46px] rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-4 py-2 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="min-h-[2.875rem] rounded-xl border border-[var(--line)] bg-[#f0f2f8] px-4 py-2 font-black text-[var(--ink)] transition hover:bg-[#e5e8f0] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Χρειάζομαι βοήθεια
                   </button>
@@ -720,7 +723,7 @@ export const CalculationStage = forwardRef<HTMLHeadingElement, CalculationStageP
                 <button
                   type="button"
                   onClick={onContinueToPayment}
-                  className="min-h-[48px] rounded-xl bg-[var(--success)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(21,128,61,0.2)] transition hover:bg-[#166534]"
+                  className="min-h-[3rem] w-full rounded-xl bg-[var(--success)] px-5 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(21,128,61,0.2)] transition hover:bg-[#166534] @min-[24rem]:w-auto"
                 >
                   Συνέχεια στην πληρωμή
                 </button>

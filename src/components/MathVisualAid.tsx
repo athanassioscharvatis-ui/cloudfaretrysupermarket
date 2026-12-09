@@ -133,7 +133,7 @@ export function MathVisualAid(props: VisualAidProps) {
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((prev) => !prev)}
-          className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-white px-3 py-1.5 text-[0.92rem] font-black text-[var(--brand-dark)] ring-1 ring-[#c9d3f8] transition hover:bg-[var(--brand-soft)]"
+          className="inline-flex min-h-[2.5rem] items-center gap-2 rounded-lg bg-white px-3 py-1.5 text-[0.92rem] font-black text-[var(--brand-dark)] ring-1 ring-[#c9d3f8] transition hover:bg-[var(--brand-soft)]"
         >
           <span aria-hidden="true">🧮</span>
           <span>{open ? 'Κρύψε την οπτική βοήθεια' : 'Οπτική βοήθεια μέτρησης'}</span>
@@ -143,7 +143,7 @@ export function MathVisualAid(props: VisualAidProps) {
           <button
             type="button"
             onClick={() => setMarkedIds(new Set())}
-            className="min-h-[36px] rounded-lg border border-[var(--line)] bg-white px-2.5 py-1 text-[0.82rem] font-extrabold text-[var(--muted)] transition hover:bg-[#eef1f8]"
+            className="min-h-[2.25rem] rounded-lg border border-[var(--line)] bg-white px-2.5 py-1 text-[0.82rem] font-extrabold text-[var(--muted)] transition hover:bg-[#eef1f8]"
           >
             Καθάρισε σημειώσεις
           </button>
@@ -177,7 +177,7 @@ export function MathVisualAid(props: VisualAidProps) {
                           aria-pressed={active}
                           aria-label={`${group.name}: ${token.label}${active ? ' — μετρήθηκε' : ''}`}
                           onClick={() => toggleToken(token.id)}
-                          className={`grid h-9 w-9 place-items-center rounded-full border-2 text-[0.78rem] font-black tabular-nums transition ${
+                          className={`grid min-h-[2.35rem] min-w-[2.35rem] place-items-center rounded-full border-2 px-1 text-[0.78rem] font-black tabular-nums transition ${
                             active
                               ? 'border-[var(--success)] bg-[var(--success-soft)] text-[var(--success)] scale-95'
                               : token.isCent
@@ -213,7 +213,7 @@ export function MathVisualAid(props: VisualAidProps) {
                   aria-pressed={crossed}
                   aria-label={`${token.label}${crossed ? ' — αφαιρέθηκε' : ''}`}
                   onClick={() => toggleToken(token.id)}
-                  className={`grid h-10 w-10 place-items-center rounded-full border-2 text-[0.8rem] font-black tabular-nums transition ${
+                  className={`grid min-h-[2.5rem] min-w-[2.5rem] place-items-center rounded-full border-2 px-1 text-[0.8rem] font-black tabular-nums transition ${
                     crossed
                       ? 'border-[#e5b4b4] bg-[#fdf2f2] text-[#b91c1c] line-through opacity-55'
                       : token.isCent

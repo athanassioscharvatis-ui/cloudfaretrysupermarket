@@ -30,9 +30,9 @@ const BANKNOTE_IMAGES: Record<5 | 10 | 20 | 50, string> = {
 
 export function EuroVisual({ value, size = 'default' }: EuroVisualProps) {
   const isCompact = size === 'compact';
-  const boxHeight = isCompact ? 'h-[66px]' : 'h-[112px]';
-  const coinSize = isCompact ? 'h-[60px] w-[60px]' : 'h-[106px] w-[106px]';
-  const noteMaxHeight = isCompact ? 'max-h-[60px]' : 'max-h-[106px]';
+  const boxHeight = isCompact ? 'h-[4.125rem]' : 'h-[7rem]';
+  const coinSize = isCompact ? 'h-[3.75rem] w-[3.75rem]' : 'h-[6.625rem] w-[6.625rem]';
+  const noteMaxHeight = isCompact ? 'max-h-[3.75rem]' : 'max-h-[6.625rem]';
 
   if (value === 0.1 || value === 0.2 || value === 0.5 || value === 1 || value === 2) {
     const coin = COIN_IMAGES[value];

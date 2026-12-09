@@ -125,7 +125,7 @@ export function SpeakButton({
       onClick={handleToggle}
       aria-label={speaking ? 'Σταμάτησε την εκφώνηση μηνύματος' : 'Άκουσε το μήνυμα'}
       title={speaking ? 'Σταμάτησε' : 'Άκουσε το μήνυμα'}
-      className={`inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1 text-[0.84rem] font-black transition ${
+      className={`inline-flex min-h-[2.25rem] shrink-0 items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1 text-[0.84rem] font-black transition ${
         speaking
           ? 'border-[var(--brand)] bg-[var(--brand)] text-white'
           : 'border-[var(--line)] bg-white text-[var(--ink)] hover:bg-[#eef1f8]'
