@@ -91,7 +91,7 @@ const STAGE_INSTRUCTIONS: Record<Stage, { title: string; subtitle: string }> = {
 };
 
 const SETTINGS_STORAGE_KEY = 'supermarket_teacher_settings_v1';
-const ZOOM_MIN = 70;
+const ZOOM_MIN = 60;
 const ZOOM_MAX = 130;
 const ZOOM_STEP = 10;
 
@@ -1022,7 +1022,7 @@ export default function App() {
                 : ''
             }`}
           >
-            <aside className="flex min-w-0 flex-col gap-3.5 md:sticky md:top-5">
+            <aside className="flex min-w-0 flex-col gap-3.5 lg:sticky lg:top-5 lg:-m-0.5 lg:max-h-[calc(100vh-2.5rem)] supports-[height:100dvh]:lg:max-h-[calc(100dvh-2.5rem)] lg:overflow-y-auto lg:overscroll-contain lg:p-0.5">
               <AccessibilityPanel
                 speechSupported={speechSupported}
                 voiceStatus={voiceStatus}
@@ -1193,7 +1193,9 @@ export default function App() {
             {showRightColumn && (
               <div
                 className={`flex min-w-0 flex-col gap-5 md:col-start-2 lg:col-start-auto ${
-                  !showExternalBasket ? 'lg:sticky lg:top-5' : ''
+                  !showExternalBasket
+                    ? 'lg:sticky lg:top-5 lg:-m-0.5 lg:max-h-[calc(100vh-2.5rem)] supports-[height:100dvh]:lg:max-h-[calc(100dvh-2.5rem)] lg:overflow-y-auto lg:overscroll-contain lg:p-0.5'
+                    : ''
                 }`}
               >
                 {showRightWallet && (

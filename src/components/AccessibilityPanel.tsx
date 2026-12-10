@@ -780,10 +780,10 @@ export function AccessibilityPanel({
             <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] items-center gap-1.5">
               <button
                 type="button"
-                disabled={zoomPercent <= 70}
+                disabled={zoomPercent <= 60}
                 aria-label="Σμίκρυνση οθόνης"
                 title="Σμίκρυνση"
-                onClick={() => onZoomChange(Math.max(70, zoomPercent - 10))}
+                onClick={() => onZoomChange(Math.max(60, zoomPercent - 10))}
                 className="flex min-h-[2.375rem] items-center justify-center rounded-xl border border-[var(--line)] bg-[#f4f6fc] text-[1.05rem] font-black text-[var(--ink)] transition hover:bg-[#e8ecf7] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 −
