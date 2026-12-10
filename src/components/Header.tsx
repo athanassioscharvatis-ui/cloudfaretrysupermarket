@@ -2,7 +2,8 @@ interface HeaderProps {
   onRestartClick: () => void;
 }
 
-const APP_LOGO_URL = '/assets/aistudio/Supermarket_Cart_and_Euro_Savings_Badge_9eeec470.png';
+const BASE = import.meta.env.BASE_URL;
+const APP_LOGO_URL = `${BASE}assets/aistudio/Supermarket_Cart_and_Euro_Savings_Badge_9eeec470.png`;
 
 export function Header({ onRestartClick }: HeaderProps) {
   return (
@@ -11,12 +12,14 @@ export function Header({ onRestartClick }: HeaderProps) {
         className="decorative-rings pointer-events-none absolute -bottom-28 right-[13%] h-[16.25rem] w-[16.25rem] rounded-full border border-white/15 shadow-[0_0_0_2.25rem_rgba(255,255,255,0.045),0_0_0_4.875rem_rgba(255,255,255,0.035)]"
         aria-hidden="true"
       />
-      <div className="relative z-10 flex min-w-0 max-w-3xl items-center gap-4 sm:gap-5">
-        <div className="flex h-[4.75rem] w-[4.75rem] shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-0.5 shadow-[0_6px_18px_rgba(15,23,42,0.22)] sm:h-[5.75rem] sm:w-[5.75rem] lg:h-[6.5rem] lg:w-[6.5rem]">
+      <div className="relative z-10 flex min-w-0 max-w-3xl items-center gap-3 sm:gap-5">
+        <div className="aspect-[3/2] w-[min(28vw,7.25rem)] shrink-0 sm:w-[min(18vw,8.75rem)] lg:w-[min(16vw,10rem)]">
           <img
             src={APP_LOGO_URL}
             alt="Λογότυπο Το σουπερμάρκετ"
-            className="h-full w-full object-contain"
+            width={1536}
+            height={1024}
+            className="block h-full w-full object-contain drop-shadow-[0_6px_14px_rgba(15,23,42,0.28)]"
             draggable={false}
           />
         </div>
