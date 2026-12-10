@@ -306,6 +306,12 @@ export const CashierStage = forwardRef<HTMLHeadingElement, CashierStageProps>(
 
     const placedSet = new Set(countSlots.filter((idx): idx is number => idx !== null));
     const anyPlaced = placedSet.size > 0;
+    const cashierInstructionAction = needsCounting
+      ? 'Σύρε ή πάτησε κάθε νόμισμα και χαρτονόμισμα που σου έδωσε ο ταμίας για να το βάλεις στα κουτάκια:'
+      : cashierOffer.items.length === 1
+        ? 'Δες τι σου έδωσε ο ταμίας:'
+        : 'Έλεγξε τι σου έδωσε ο ταμίας:';
+    const cashierInstructionSpeech = `Έπρεπε να πάρεις ${formatEuro(change)}. ${cashierInstructionAction}`;
 
     return (
       <section id="cashierStage" className="stage stage-focus-enter">
@@ -333,15 +339,14 @@ export const CashierStage = forwardRef<HTMLHeadingElement, CashierStageProps>(
         </div>
 
         <div className="@container surface-shadow focus-panel mx-auto max-w-[48rem] rounded-[1.25rem] border border-[var(--line)] bg-[var(--surface)] p-4 shadow-[0_18px_50px_rgba(38,49,88,0.09)] sm:p-7">
-          <p className="mb-4 text-[var(--muted)]">
-            Έπρεπε να πάρεις{' '}
-            <strong className="text-[var(--brand-dark)]">{formatEuro(change)}</strong>.{' '}
-            {needsCounting
-              ? 'Σύρε ή πάτησε κάθε νόμισμα και χαρτονόμισμα που σου έδωσε ο ταμίας για να το βάλεις στα κουτάκια:'
-              : cashierOffer.items.length === 1
-                ? 'Δες τι σου έδωσε ο ταμίας:'
-                : 'Έλεγξε τι σου έδωσε ο ταμίας:'}
-          </p>
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-2.5">
+            <p className="m-0 min-w-0 flex-1 text-[var(--muted)]">
+              Έπρεπε να πάρεις{' '}
+              <strong className="text-[var(--brand-dark)]">{formatEuro(change)}</strong>.{' '}
+              {cashierInstructionAction}
+            </p>
+            <SpeakButton text={cashierInstructionSpeech} label="Άκουσε" autoRead={false} />
+          </div>
 
           {cashierOffer.items.length === 0 ? (
             <div

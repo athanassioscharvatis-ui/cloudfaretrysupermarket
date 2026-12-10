@@ -181,10 +181,10 @@ export function StudentWalletSidebar({
             }
           }}
           aria-labelledby="quickWalletTitle"
-          className="m-auto max-h-[90vh] w-[min(58rem,calc(100%-1.5rem))] overflow-hidden rounded-[1.5rem] border border-[var(--line)] bg-[var(--surface)] p-0 text-[var(--ink)] shadow-[0_24px_70px_rgba(15,23,42,0.25)] backdrop:bg-slate-900/50 backdrop:backdrop-blur-[2px]"
+          className="m-auto max-h-[90vh] supports-[height:90dvh]:max-h-[90dvh] w-[min(58rem,calc(100%-1rem))] sm:w-[min(58rem,calc(100%-1.5rem))] overflow-hidden overscroll-contain rounded-[1.25rem] sm:rounded-[1.5rem] border border-[var(--line)] bg-[var(--surface)] p-0 text-[var(--ink)] shadow-[0_24px_70px_rgba(15,23,42,0.25)] backdrop:bg-slate-900/50 backdrop:backdrop-blur-[2px]"
         >
-          <div className="flex max-h-[90vh] flex-col">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] bg-[#f8faff] px-5 py-4 sm:px-7 sm:py-5">
+          <div className="flex max-h-[90vh] supports-[height:90dvh]:max-h-[90dvh] min-h-0 flex-col overflow-hidden">
+            <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] bg-[#f8faff] px-4 py-3.5 sm:px-7 sm:py-5">
               <div className="min-w-0">
                 <h2
                   id="quickWalletTitle"
@@ -211,7 +211,7 @@ export function StudentWalletSidebar({
               </div>
             </div>
 
-            <div className="@container flex-1 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
+            <div className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y px-4 py-4 sm:px-7 sm:py-6">
               <div className="grid grid-cols-2 gap-3.5 @min-[34rem]:grid-cols-3 @min-[50rem]:grid-cols-5">
                 {DENOMINATIONS.map((denom) => {
                   const count = wallet[denom] || 0;

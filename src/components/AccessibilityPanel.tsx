@@ -580,6 +580,55 @@ export function AccessibilityPanel({
     }
   }, [caregiverOpen]);
 
+  useEffect(() => {
+    if (!caregiverOpen || typeof window === 'undefined') return;
+    const scrollY = window.scrollY;
+    const html = document.documentElement;
+    const body = document.body;
+    const scrollbarWidth = Math.max(0, window.innerWidth - html.clientWidth);
+
+    const prevHtmlOverflow = html.style.overflow;
+    const prevHtmlOverscroll = html.style.overscrollBehavior;
+    const prevHtmlScrollBehavior = html.style.scrollBehavior;
+    const prevBodyPosition = body.style.position;
+    const prevBodyTop = body.style.top;
+    const prevBodyLeft = body.style.left;
+    const prevBodyRight = body.style.right;
+    const prevBodyWidth = body.style.width;
+    const prevBodyOverflow = body.style.overflow;
+    const prevBodyOverscroll = body.style.overscrollBehavior;
+    const prevBodyPaddingRight = body.style.paddingRight;
+
+    html.style.overflow = 'hidden';
+    html.style.overscrollBehavior = 'none';
+    body.style.position = 'fixed';
+    body.style.top = `-${scrollY}px`;
+    body.style.left = '0';
+    body.style.right = '0';
+    body.style.width = '100%';
+    body.style.overflow = 'hidden';
+    body.style.overscrollBehavior = 'none';
+    if (scrollbarWidth > 0) {
+      body.style.paddingRight = `${scrollbarWidth}px`;
+    }
+
+    return () => {
+      html.style.overflow = prevHtmlOverflow;
+      html.style.overscrollBehavior = prevHtmlOverscroll;
+      body.style.position = prevBodyPosition;
+      body.style.top = prevBodyTop;
+      body.style.left = prevBodyLeft;
+      body.style.right = prevBodyRight;
+      body.style.width = prevBodyWidth;
+      body.style.overflow = prevBodyOverflow;
+      body.style.overscrollBehavior = prevBodyOverscroll;
+      body.style.paddingRight = prevBodyPaddingRight;
+      html.style.scrollBehavior = 'auto';
+      window.scrollTo(0, scrollY);
+      html.style.scrollBehavior = prevHtmlScrollBehavior;
+    };
+  }, [caregiverOpen]);
+
   const customWalletTotal = sumMoneyCounts(customWallet);
 
   const handleAdjustCustomWallet = (denom: Denomination, delta: number) => {
@@ -779,22 +828,22 @@ export function AccessibilityPanel({
           }
         }}
         aria-labelledby="caregiverSettingsTitle"
-        className="m-auto h-[min(92vh,55rem)] max-h-[92vh] w-[min(78rem,calc(100%-1.5rem))] overflow-hidden rounded-[1.5rem] border border-[var(--line)] bg-[var(--surface)] p-0 text-[var(--ink)] shadow-[0_24px_70px_rgba(15,23,42,0.25)] backdrop:bg-slate-900/50 backdrop:backdrop-blur-[2px]"
+        className="m-auto h-[min(92vh,55rem)] max-h-[92vh] supports-[height:92dvh]:h-[min(92dvh,55rem)] supports-[height:92dvh]:max-h-[92dvh] w-[min(78rem,calc(100%-1rem))] sm:w-[min(78rem,calc(100%-1.5rem))] overflow-hidden overscroll-contain rounded-[1.25rem] sm:rounded-[1.5rem] border border-[var(--line)] bg-[var(--surface)] p-0 text-[var(--ink)] shadow-[0_24px_70px_rgba(15,23,42,0.25)] backdrop:bg-slate-900/50 backdrop:backdrop-blur-[2px]"
       >
-        <div className="flex h-full max-h-[92vh] flex-col">
-          {/* Modal Header */}
-          <div className="border-b border-[var(--line)] bg-[#f8faff] px-5 py-4 sm:px-8 sm:py-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex h-full min-h-0 flex-col overflow-hidden">
+          {/* Compact Sticky Modal Top Bar */}
+          <div className="shrink-0 border-b border-[var(--line)] bg-[#f8faff] px-4 py-3 sm:px-8 sm:py-4">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
               <div className="min-w-0">
                 <h2
                   id="caregiverSettingsTitle"
-                  className="m-0 text-[clamp(1.25rem,1.1rem+0.8vw,1.65rem)] font-black tracking-[-0.02em] text-[var(--ink)]"
+                  className="m-0 text-[clamp(1.15rem,1rem+0.8vw,1.6rem)] font-black tracking-[-0.02em] text-[var(--ink)]"
                 >
                   {teacherModalTab === 'guide'
                     ? '📘 Οδηγίες χρήσης εκπαιδευτικού'
                     : '⚙️ Ρυθμίσεις εκπαιδευτικού'}
                 </h2>
-                <p className="mt-1 mb-0 text-[0.95rem] font-semibold text-[var(--muted)] sm:text-[1.02rem]">
+                <p className="mt-0.5 mb-0 hidden text-[0.95rem] font-semibold text-[var(--muted)] sm:block sm:text-[1rem]">
                   {teacherModalTab === 'guide'
                     ? 'Οδηγός λειτουργίας της δραστηριότητας και των επιλογών παραμετροποίησης.'
                     : 'Επιλέξτε κατηγορία ρυθμίσεων για να προσαρμόσετε τη δραστηριότητα.'}
@@ -804,13 +853,13 @@ export function AccessibilityPanel({
                 type="button"
                 onClick={() => setCaregiverOpen(false)}
                 aria-label="Κλείσιμο παραθύρου εκπαιδευτικού"
-                className="min-h-[2.875rem] shrink-0 rounded-xl border border-[var(--line)] bg-white px-4 py-2 text-[0.96rem] font-black text-[var(--ink)] transition hover:bg-[#eef1f8]"
+                className="min-h-[2.625rem] shrink-0 rounded-xl border border-[var(--line)] bg-white px-3.5 py-2 text-[0.92rem] font-black text-[var(--ink)] transition hover:bg-[#eef1f8] sm:min-h-[2.875rem] sm:px-4 sm:text-[0.96rem]"
               >
                 ✕ Κλείσιμο
               </button>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2.5 sm:mt-3">
               <div
                 role="tablist"
                 aria-label="Καρτέλες εκπαιδευτικού"
@@ -824,7 +873,7 @@ export function AccessibilityPanel({
                     setTeacherModalTab('settings');
                     modalBodyRef.current?.scrollTo({ top: 0 });
                   }}
-                  className={`min-h-[2.75rem] rounded-lg px-4 py-2 text-[0.96rem] font-black transition ${
+                  className={`min-h-[2.375rem] rounded-lg px-3.5 py-1.5 text-[0.9rem] font-black transition sm:min-h-[2.625rem] sm:px-4 sm:text-[0.96rem] ${
                     teacherModalTab === 'settings'
                       ? 'bg-[var(--brand)] text-white shadow-sm'
                       : 'text-[var(--muted)] hover:bg-[#f4f6fc] hover:text-[var(--ink)]'
@@ -840,7 +889,7 @@ export function AccessibilityPanel({
                     setTeacherModalTab('guide');
                     modalBodyRef.current?.scrollTo({ top: 0 });
                   }}
-                  className={`min-h-[2.75rem] rounded-lg px-4 py-2 text-[0.96rem] font-black transition ${
+                  className={`min-h-[2.375rem] rounded-lg px-3.5 py-1.5 text-[0.9rem] font-black transition sm:min-h-[2.625rem] sm:px-4 sm:text-[0.96rem] ${
                     teacherModalTab === 'guide'
                       ? 'bg-[var(--brand)] text-white shadow-sm'
                       : 'text-[var(--muted)] hover:bg-[#f4f6fc] hover:text-[var(--ink)]'
@@ -850,37 +899,13 @@ export function AccessibilityPanel({
                 </button>
               </div>
             </div>
-
-            {teacherModalTab === 'settings' && (
-              <nav
-                aria-label="Κατηγορίες ρυθμίσεων"
-                className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4"
-              >
-                {settingsTabs.map((tab) => {
-                  const active = settingsSubTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      aria-current={active ? 'page' : undefined}
-                      onClick={() => selectSubTab(tab.id)}
-                      className={`flex h-full min-h-[3.125rem] items-center justify-center gap-2 rounded-xl border-2 px-3.5 py-2.5 text-center text-[0.95rem] font-black leading-snug transition ${
-                        active
-                          ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-dark)] shadow-[0_3px_10px_rgba(30,64,175,0.12)]'
-                          : 'border-[var(--line)] bg-white text-[var(--ink)] hover:border-[var(--brand)]/40 hover:bg-[#f4f6fc]'
-                      }`}
-                    >
-                      <span aria-hidden="true">{tab.icon}</span>
-                      <span>{tab.label}</span>
-                    </button>
-                  );
-                })}
-              </nav>
-            )}
           </div>
 
           {/* Modal Scrollable Body */}
-          <div ref={modalBodyRef} className="@container flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-8 sm:py-7">
+          <div
+            ref={modalBodyRef}
+            className="@container min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain touch-pan-y px-4 py-4 sm:space-y-6 sm:px-8 sm:py-6"
+          >
             {teacherModalTab === 'guide' ? (
               <TeacherGuideContent
                 voiceStatus={voiceStatus}
@@ -892,6 +917,31 @@ export function AccessibilityPanel({
               />
             ) : (
               <>
+                <nav
+                  aria-label="Κατηγορίες ρυθμίσεων"
+                  className="grid grid-cols-1 gap-2 rounded-2xl border border-[var(--line)] bg-[#f8faff] p-2.5 sm:grid-cols-2 xl:grid-cols-4"
+                >
+                  {settingsTabs.map((tab) => {
+                    const active = settingsSubTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        aria-current={active ? 'page' : undefined}
+                        onClick={() => selectSubTab(tab.id)}
+                        className={`flex h-full min-h-[2.875rem] items-center justify-center gap-2 rounded-xl border-2 px-3.5 py-2 text-center text-[0.94rem] font-black leading-snug transition ${
+                          active
+                            ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-dark)] shadow-[0_3px_10px_rgba(30,64,175,0.12)]'
+                            : 'border-[var(--line)] bg-white text-[var(--ink)] hover:border-[var(--brand)]/40 hover:bg-[#f4f6fc]'
+                        }`}
+                      >
+                        <span aria-hidden="true">{tab.icon}</span>
+                        <span>{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </nav>
+
                 {settingsSubTab === 'wallet' && (
                   <div className="space-y-6">
                     {/* Wallet & Change Rules */}
