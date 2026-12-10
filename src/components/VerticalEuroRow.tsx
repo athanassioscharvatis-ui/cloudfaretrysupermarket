@@ -1,4 +1,4 @@
-import type { DragEvent, ReactNode } from 'react';
+import { useEffect, useState, type DragEvent, type ReactNode } from 'react';
 
 export type ArithmeticLayoutMode = 'horizontal' | 'vertical';
 
@@ -8,12 +8,14 @@ export function splitEuroParts(raw: string): { euros: string; cents: string } {
   if (commaIdx === -1) {
     return { euros: normalized.replace(/[^0-9]/g, ''), cents: '' };
   }
+  const rawCents = normalized
+    .slice(commaIdx + 1)
+    .replace(/[^0-9]/g, '')
+    .slice(0, 2);
+  const cents = rawCents.length === 1 ? `${rawCents}0` : rawCents;
   return {
     euros: normalized.slice(0, commaIdx).replace(/[^0-9]/g, ''),
-    cents: normalized
-      .slice(commaIdx + 1)
-      .replace(/[^0-9]/g, '')
-      .slice(0, 2),
+    cents,
   };
 }
 
@@ -23,7 +25,8 @@ export function combineEuroParts(euros: string, cents: string): string {
   if (cleanCents === '') {
     return cleanEuros;
   }
-  return `${cleanEuros},${cleanCents}`;
+  const paddedCents = cleanCents.length === 1 ? `0${cleanCents}` : cleanCents;
+  return `${cleanEuros},${paddedCents}`;
 }
 
 export function VerticalEuroHeader() {
@@ -63,6 +66,14 @@ export function VerticalEuroRow({
   isResult = false,
 }: VerticalEuroRowProps) {
   const { euros, cents } = splitEuroParts(value);
+  const [centsFocused, setCentsFocused] = useState(false);
+  const [centsDraft, setCentsDraft] = useState(cents);
+
+  useEffect(() => {
+    if (!centsFocused) {
+      setCentsDraft(cents);
+    }
+  }, [cents, centsFocused]);
 
   return (
     <div
@@ -93,7 +104,7 @@ export function VerticalEuroRow({
           value={euros}
           onChange={(e) => {
             const nextEuros = e.target.value.replace(/[^0-9]/g, '');
-            onChange(combineEuroParts(nextEuros, cents));
+            onChange(combineEuroParts(nextEuros, centsFocused ? centsDraft : cents));
           }}
           className={`min-h-[3.375rem] w-[4.5rem] rounded-xl border-2 bg-white px-2.5 py-1.5 text-right text-[1.35rem] font-black tabular-nums sm:w-[5rem] ${
             isResult
@@ -115,10 +126,19 @@ export function VerticalEuroRow({
           maxLength={2}
           placeholder="00"
           aria-label={centsAriaLabel}
-          value={cents}
+          value={centsFocused ? centsDraft : cents}
+          onFocus={() => {
+            setCentsDraft(cents);
+            setCentsFocused(true);
+          }}
           onChange={(e) => {
             const nextCents = e.target.value.replace(/[^0-9]/g, '').slice(0, 2);
+            setCentsDraft(nextCents);
             onChange(combineEuroParts(euros, nextCents));
+          }}
+          onBlur={() => {
+            setCentsFocused(false);
+            setCentsDraft(cents);
           }}
           className={`min-h-[3.375rem] w-[3.75rem] rounded-xl border-2 bg-white px-2 py-1.5 text-center text-[1.35rem] font-black tabular-nums placeholder:text-slate-300 sm:w-[4.25rem] ${
             isResult

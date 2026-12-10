@@ -477,6 +477,7 @@ export default function App() {
     });
 
     if (isCurrentlyEnabled && targetProduct) {
+      const hadInBasket = (basket[targetProduct.id] || 0) > 0;
       const nextBasket = { ...basket };
       delete nextBasket[targetProduct.id];
       setBasket(nextBasket);
@@ -489,9 +490,20 @@ export default function App() {
         delete copy[id];
         return copy;
       });
-      const remainingCount = Object.values(nextBasket).reduce((sum, q) => sum + q, 0);
-      if (remainingCount === 0 && stage !== 'shop') {
-        navigateToStage('shop');
+      if (hadInBasket && stage !== 'shop') {
+        const remainingCount = Object.values(nextBasket).reduce((sum, q) => sum + q, 0);
+        setPaidAmount(0);
+        if (remainingCount === 0) {
+          navigateToStage('shop');
+        } else if (stage === 'change' || stage === 'cashier' || stage === 'success') {
+          if (remainingCount <= 1) {
+            setPaymentKey((k) => k + 1);
+            navigateToStage('payment');
+          } else {
+            setCalculationKey((k) => k + 1);
+            navigateToStage('calculation');
+          }
+        }
       }
     }
 
@@ -515,13 +527,15 @@ export default function App() {
       setLocalPriceOverrides((prev) => ({ ...prev, [id]: price }));
     }
 
+    const wasInBasket = (basket[id] || 0) > 0;
     const updatedProducts = products.map((p) => (p.id === id ? { ...p, price } : p));
-    if (stage === 'change' || stage === 'cashier' || stage === 'success') {
+    if (wasInBasket && (stage === 'change' || stage === 'cashier' || stage === 'success')) {
       const nextTotalCents = updatedProducts.reduce(
         (sum, p) => sum + (basket[p.id] || 0) * toCents(p.price),
         0
       );
-      if (nextTotalCents > toCents(paidAmount)) {
+      const paidCents = toCents(paidAmount);
+      if (nextTotalCents > paidCents || (stage === 'success' && nextTotalCents !== paidCents)) {
         setPaidAmount(0);
         if (totalBasketItems <= 1) {
           setPaymentKey((k) => k + 1);
@@ -530,11 +544,10 @@ export default function App() {
           setCalculationKey((k) => k + 1);
           navigateToStage('calculation');
         }
-      } else if ((stage === 'cashier' || stage === 'success') && nextTotalCents === toCents(paidAmount)) {
-        if (stage === 'cashier') {
-          setChangeKey((k) => k + 1);
-          navigateToStage('change');
-        }
+      } else if ((stage === 'change' || stage === 'cashier') && nextTotalCents === paidCents) {
+        setChangeKey((k) => k + 1);
+        setCashierKey((k) => k + 1);
+        navigateToStage('success');
       }
     }
   };
@@ -570,9 +583,14 @@ export default function App() {
       const privateIds = new Set(sharedProducts.map((p) => p.id));
       await signOutTeacher();
       if (privateIds.size > 0) {
+        let removedFromBasket = false;
         const nextBasket: Record<string, number> = {};
         for (const [productId, qty] of Object.entries(basket)) {
-          if (!privateIds.has(productId)) nextBasket[productId] = qty;
+          if (!privateIds.has(productId)) {
+            nextBasket[productId] = qty;
+          } else if (qty > 0) {
+            removedFromBasket = true;
+          }
         }
         setBasket(nextBasket);
         setBasketHistory((prev) => prev.filter((action) => !privateIds.has(action.productId)));
@@ -585,9 +603,20 @@ export default function App() {
           }
           return copy;
         });
-        const remainingCount = Object.values(nextBasket).reduce((sum, q) => sum + q, 0);
-        if (remainingCount === 0 && stage !== 'shop') {
-          navigateToStage('shop');
+        if (removedFromBasket && stage !== 'shop') {
+          const remainingCount = Object.values(nextBasket).reduce((sum, q) => sum + q, 0);
+          setPaidAmount(0);
+          if (remainingCount === 0) {
+            navigateToStage('shop');
+          } else if (stage === 'change' || stage === 'cashier' || stage === 'success') {
+            if (remainingCount <= 1) {
+              setPaymentKey((k) => k + 1);
+              navigateToStage('payment');
+            } else {
+              setCalculationKey((k) => k + 1);
+              navigateToStage('calculation');
+            }
+          }
         }
       }
     } finally {
@@ -643,12 +672,14 @@ export default function App() {
           }
         : p
     );
-    if (stage === 'change' || stage === 'cashier' || stage === 'success') {
+    const wasInBasket = (basket[id] || 0) > 0;
+    if (wasInBasket && (stage === 'change' || stage === 'cashier' || stage === 'success')) {
       const nextTotalCents = updatedProducts.reduce(
         (sum, p) => sum + (basket[p.id] || 0) * toCents(p.price),
         0
       );
-      if (nextTotalCents > toCents(paidAmount)) {
+      const paidCents = toCents(paidAmount);
+      if (nextTotalCents > paidCents || (stage === 'success' && nextTotalCents !== paidCents)) {
         setPaidAmount(0);
         if (totalBasketItems <= 1) {
           setPaymentKey((k) => k + 1);
@@ -657,11 +688,10 @@ export default function App() {
           setCalculationKey((k) => k + 1);
           navigateToStage('calculation');
         }
-      } else if ((stage === 'cashier' || stage === 'success') && nextTotalCents === toCents(paidAmount)) {
-        if (stage === 'cashier') {
-          setChangeKey((k) => k + 1);
-          navigateToStage('change');
-        }
+      } else if ((stage === 'change' || stage === 'cashier') && nextTotalCents === paidCents) {
+        setChangeKey((k) => k + 1);
+        setCashierKey((k) => k + 1);
+        navigateToStage('success');
       }
     }
 
@@ -759,6 +789,7 @@ export default function App() {
       return next;
     });
 
+    const hadInBasket = (basket[targetProduct.id] || 0) > 0;
     const nextBasket = { ...basket };
     delete nextBasket[targetProduct.id];
     setBasket(nextBasket);
@@ -771,9 +802,20 @@ export default function App() {
       delete copy[id];
       return copy;
     });
-    const remainingCount = Object.values(nextBasket).reduce((sum, q) => sum + q, 0);
-    if (remainingCount === 0 && stage !== 'shop') {
-      navigateToStage('shop');
+    if (hadInBasket && stage !== 'shop') {
+      const remainingCount = Object.values(nextBasket).reduce((sum, q) => sum + q, 0);
+      setPaidAmount(0);
+      if (remainingCount === 0) {
+        navigateToStage('shop');
+      } else if (stage === 'change' || stage === 'cashier' || stage === 'success') {
+        if (remainingCount <= 1) {
+          setPaymentKey((k) => k + 1);
+          navigateToStage('payment');
+        } else {
+          setCalculationKey((k) => k + 1);
+          navigateToStage('calculation');
+        }
+      }
     }
     setCaregiverNotice('');
   };

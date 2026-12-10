@@ -51,6 +51,8 @@ interface DecimalEuroInputProps {
   onCommit: (nextValue: number) => void;
 }
 
+const APP_LOGO_URL = `${import.meta.env.BASE_URL}assets/aistudio/Supermarket_Cart_and_Euro_Savings_Badge_9eeec470.png`;
+
 function DecimalEuroInput({
   id,
   value,
@@ -68,6 +70,24 @@ function DecimalEuroInput({
     }
   }, [value, focused]);
 
+  const commitDraft = () => {
+    const parsed = parseEuroInput(draft);
+    const minCents = toCents(min);
+    if (parsed !== null && toCents(parsed) >= minCents) {
+      const snappedCents = Math.min(
+        PRODUCT_CONSTRAINTS.maxPriceCents,
+        Math.max(minCents, Math.round(toCents(parsed) / 10) * 10)
+      );
+      const snapped = fromCents(snappedCents);
+      if (snappedCents !== toCents(value)) {
+        onCommit(snapped);
+      }
+      setDraft(formatEuroNumericText(snapped));
+    } else {
+      setDraft(formatEuroNumericText(value));
+    }
+  };
+
   return (
     <input
       id={id}
@@ -80,26 +100,15 @@ function DecimalEuroInput({
         const raw = e.target.value;
         if (!/^[0-9.,]*$/.test(raw)) return;
         setDraft(raw);
-        const parsed = parseEuroInput(raw);
-        if (parsed !== null && parsed >= min && toCents(parsed) % 10 === 0) {
-          onCommit(parsed);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.currentTarget.blur();
         }
       }}
       onBlur={() => {
         setFocused(false);
-        const parsed = parseEuroInput(draft);
-        const minCents = toCents(min);
-        if (parsed !== null && toCents(parsed) >= minCents) {
-          const snappedCents = Math.max(
-            minCents,
-            Math.round(toCents(parsed) / 10) * 10
-          );
-          const snapped = fromCents(snappedCents);
-          onCommit(snapped);
-          setDraft(formatEuroNumericText(snapped));
-        } else {
-          setDraft(formatEuroNumericText(value));
-        }
+        commitDraft();
       }}
       className={className}
     />
@@ -255,6 +264,7 @@ export function AccessibilityPanel({
   const searchSeqRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const manageSectionRef = useRef<HTMLDivElement>(null);
+  const isTeacherVerified = Boolean(authUser && authUser.emailVerified);
 
   const validCategoryIds = new Set(categories.map((c) => c.id));
   const resolveProductCategory = (categoryId?: ProductCategoryId): ProductCategoryId =>
@@ -395,7 +405,7 @@ export function AccessibilityPanel({
 
   useEffect(() => {
     const trimmed = newTitle.trim();
-    if (!authUser || imageInputMode !== 'auto' || editingProductId || trimmed.length < 2) {
+    if (!isTeacherVerified || imageInputMode !== 'auto' || editingProductId || trimmed.length < 2) {
       if (trimmed.length < 2 && !editingProductId) {
         searchSeqRef.current += 1;
         setPhotoCandidates([]);
@@ -411,7 +421,7 @@ export function AccessibilityPanel({
     }, 550);
 
     return () => window.clearTimeout(timer);
-  }, [newTitle, authUser, imageInputMode, editingProductId]);
+  }, [newTitle, isTeacherVerified, imageInputMode, editingProductId]);
 
   const previewTint = pickProductTint(newTitle.trim() || 'product');
   const activeUploadedPreview = imageInputMode === 'file' ? uploadedPreviewUrl : '';
@@ -572,10 +582,18 @@ export function AccessibilityPanel({
       setActiveManagePanel('none');
       setConfirmDeleteCategoryId(null);
       setLastCreatedCategoryId(null);
+      setCreateFeedback(null);
+      setCategoryFeedback(null);
+      resetProductForm('other');
       if (typeof dialog.showModal === 'function') {
         dialog.showModal();
       }
     } else if (!caregiverOpen && dialog.open) {
+      setActiveManagePanel('none');
+      setConfirmDeleteCategoryId(null);
+      setCreateFeedback(null);
+      setCategoryFeedback(null);
+      resetProductForm('other');
       dialog.close();
     }
   }, [caregiverOpen]);
@@ -679,13 +697,18 @@ export function AccessibilityPanel({
       aria-label="Ρυθμίσεις εκπαιδευτικού και εκφώνηση"
     >
       {showBrandHeader && (
-        <div className="mb-2.5 flex items-center gap-2 px-1">
-          <img
-            src="/assets/aistudio/Supermarket_Cart_and_Euro_Savings_Badge_9eeec470.png"
-            alt=""
-            aria-hidden="true"
-            className="h-[1.85rem] w-[1.85rem] shrink-0 rounded-full bg-white object-contain ring-1 ring-[var(--line)]/40"
-          />
+        <div className="mb-2.5 flex items-center gap-2.5 px-1">
+          <div className="aspect-[3/2] w-[2.75rem] shrink-0">
+            <img
+              src={APP_LOGO_URL}
+              alt=""
+              aria-hidden="true"
+              width={1536}
+              height={1024}
+              draggable={false}
+              className="block h-full w-full object-contain"
+            />
+          </div>
           <span className="min-w-0 truncate text-[0.98rem] font-black text-[var(--ink)]">
             Το σουπερμάρκετ
           </span>
@@ -1371,8 +1394,13 @@ export function AccessibilityPanel({
 
                       {authUser && onSignOutTeacher && (
                         <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-[#c7d2fe] bg-white px-3.5 py-2">
-                          <span className="text-[0.92rem] font-extrabold text-[var(--success)]">
-                            ✓ {authUser.displayName || authUser.email}
+                          <span
+                            className={`text-[0.92rem] font-extrabold ${
+                              isTeacherVerified ? 'text-[var(--success)]' : 'text-[var(--warn-text)]'
+                            }`}
+                          >
+                            {isTeacherVerified ? '✓' : '⚠️'} {authUser.displayName || authUser.email}
+                            {!isTeacherVerified ? ' (μη επαληθευμένο email)' : ''}
                           </span>
                           <button
                             type="button"
@@ -1622,18 +1650,21 @@ export function AccessibilityPanel({
                       {/* Collapsible Product Creation / Edit Panel */}
                       {activeManagePanel === 'product' && (
                         <div className="mt-4 rounded-2xl border border-[#c9d3f8] bg-white p-4 sm:p-5">
-                          {!authUser ? (
+                          {!isTeacherVerified ? (
                             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                               <div className="min-w-0">
                                 <p className="m-0 text-[1.08rem] font-black text-[var(--ink)]">
-                                  ☁️ Απαιτείται σύνδεση με Google για δικά σας προϊόντα
+                                  {authUser
+                                    ? '⚠️ Απαιτείται επαληθευμένος λογαριασμός Google'
+                                    : '☁️ Απαιτείται σύνδεση με Google για δικά σας προϊόντα'}
                                 </p>
                                 <p className="mt-1 mb-0 text-[0.95rem] font-semibold text-[var(--muted)]">
-                                  Τα δικά σας προϊόντα και οι εικόνες αποθηκεύονται στον λογαριασμό
-                                  Google σας, ώστε να παραμένουν διαθέσιμα σε κάθε συσκευή.
+                                  {authUser
+                                    ? `Ο λογαριασμός (${authUser.email || authUser.displayName}) δεν έχει επαληθευμένο email για αποθήκευση στο cloud.`
+                                    : 'Τα δικά σας προϊόντα και οι εικόνες αποθηκεύονται στον λογαριασμό Google σας, ώστε να παραμένουν διαθέσιμα σε κάθε συσκευή.'}
                                 </p>
                               </div>
-                              {onSignInTeacher && (
+                              {!authUser && onSignInTeacher && (
                                 <button
                                   type="button"
                                   disabled={authBusy}
@@ -1655,7 +1686,7 @@ export function AccessibilityPanel({
                                   </p>
                                   <p className="mt-0.5 mb-0 text-[0.86rem] font-semibold text-[var(--muted)]">
                                     ☁️ Αποθηκεύεται στον λογαριασμό Google σας (
-                                    {authUser.email || authUser.displayName})
+                                    {authUser?.email || authUser?.displayName})
                                   </p>
                                 </div>
                                 {editingProductId ? (
@@ -2030,20 +2061,22 @@ export function AccessibilityPanel({
                       {/* Collapsible Category Manager Panel */}
                       {activeManagePanel === 'categories' && onCreateCategory && (
                         <div className="mt-4 rounded-2xl border border-[var(--line)] bg-white p-4 sm:p-5">
-                          {!authUser ? (
+                          {!isTeacherVerified ? (
                             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                               <div className="min-w-0">
                                 <p className="m-0 text-[1.08rem] font-black text-[var(--ink)]">
-                                  ☁️ Απαιτείται σύνδεση με Google για δικές σας κατηγορίες
+                                  {authUser
+                                    ? '⚠️ Απαιτείται επαληθευμένος λογαριασμός Google'
+                                    : '☁️ Απαιτείται σύνδεση με Google για δικές σας κατηγορίες'}
                                 </p>
                                 <p className="mt-1 mb-0 text-[0.95rem] font-semibold text-[var(--muted)]">
-                                  Οι κατηγορίες και τα προϊόντα που προσθέτετε αποθηκεύονται μαζί
-                                  στον λογαριασμό Google σας, ώστε να παραμένουν διαθέσιμα σε κάθε
-                                  συσκευή.
+                                  {authUser
+                                    ? `Ο λογαριασμός (${authUser.email || authUser.displayName}) δεν έχει επαληθευμένο email για αποθήκευση στο cloud.`
+                                    : 'Οι κατηγορίες και τα προϊόντα που προσθέτετε αποθηκεύονται μαζί στον λογαριασμό Google σας, ώστε να παραμένουν διαθέσιμα σε κάθε συσκευή.'}
                                 </p>
                               </div>
                               <div className="flex flex-wrap items-center gap-2">
-                                {onSignInTeacher && (
+                                {!authUser && onSignInTeacher && (
                                   <button
                                     type="button"
                                     disabled={authBusy}
@@ -2071,7 +2104,7 @@ export function AccessibilityPanel({
                                   </p>
                                   <p className="mt-0.5 mb-0 text-[0.88rem] font-semibold text-[var(--muted)]">
                                     ☁️ Αποθηκεύεται στον λογαριασμό Google σας (
-                                    {authUser.email || authUser.displayName})
+                                    {authUser?.email || authUser?.displayName})
                                   </p>
                                 </div>
                                 <button

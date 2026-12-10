@@ -166,6 +166,18 @@ export function ShopBasketCard({
         Ολοκλήρωσα τις αγορές
       </button>
 
+      {chosenProducts.length > 0 && isWalletEmpty && !proceedError && (
+        <div
+          role="status"
+          className="mt-3 flex items-start justify-between gap-2 rounded-lg border border-[var(--warn-border)] bg-[var(--warn-bg)] px-3 py-2 text-[0.86rem] font-extrabold text-[var(--warn-text)]"
+        >
+          <span>
+            Το πορτοφόλι είναι άδειο (0 €)! Ζήτησε από τον εκπαιδευτικό να προσθέσει χρήματα.
+          </span>
+          <SpeakButton text="Το πορτοφόλι είναι άδειο! Ζήτησε από τον εκπαιδευτικό να προσθέσει χρήματα." />
+        </div>
+      )}
+
       {proceedError && (
         <div
           role="alert"
