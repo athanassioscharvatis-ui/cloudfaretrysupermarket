@@ -48,6 +48,7 @@ import type {
   CashierFirstOfferMode,
   CentDenomination,
   Product,
+  ProductCategoryId,
   ProductCategoryMeta,
   Stage,
   WalletCounts,
@@ -504,6 +505,97 @@ export default function App() {
             navigateToStage('calculation');
           }
         }
+      }
+    }
+
+    setCaregiverNotice('');
+  };
+
+  const handleSetCategoryProductsEnabled = (categoryId: ProductCategoryId, enabled: boolean) => {
+    const validCategoryIds = new Set(categories.map((c) => c.id));
+    const categoryProducts = products.filter((p) => {
+      const resolved = p.category && validCategoryIds.has(p.category) ? p.category : 'other';
+      return resolved === categoryId;
+    });
+    if (categoryProducts.length === 0) return;
+
+    const categoryIds = new Set(categoryProducts.map((p) => p.id));
+
+    if (enabled) {
+      setDisabledProductIds((prev) => {
+        let changed = false;
+        const next = new Set(prev);
+        for (const id of categoryIds) {
+          if (next.delete(id)) changed = true;
+        }
+        return changed ? next : prev;
+      });
+      setCaregiverNotice('');
+      return;
+    }
+
+    const enabledInCategory = categoryProducts.filter((p) => enabledProductIds.has(p.id));
+    if (enabledInCategory.length === 0) return;
+
+    if (enabledProductIds.size - enabledInCategory.length <= 0) {
+      setCaregiverNotice(
+        'Πρέπει να παραμείνει ενεργό τουλάχιστον 1 προϊόν στο κατάστημα. Ενεργοποιήστε πρώτα κάποιο προϊόν σε άλλη κατηγορία ή αποεπιλέξτε τα μεμονωμένα.'
+      );
+      return;
+    }
+
+    const idsToDisable = new Set(enabledInCategory.map((p) => p.id));
+    setDisabledProductIds((prev) => {
+      const next = new Set(prev);
+      for (const id of idsToDisable) {
+        next.add(id);
+      }
+      return next;
+    });
+
+    let hadInBasket = false;
+    const nextBasket: Record<string, number> = {};
+    for (const [productId, qty] of Object.entries(basket)) {
+      if (!idsToDisable.has(productId)) {
+        nextBasket[productId] = qty;
+      } else if (qty > 0) {
+        hadInBasket = true;
+      }
+    }
+    setBasket(nextBasket);
+    setBasketHistory((prev) => prev.filter((action) => !idsToDisable.has(action.productId)));
+    setChangeKey((k) => k + 1);
+    setCashierKey((k) => k + 1);
+    setShoppingList((prev) => {
+      let changed = false;
+      const copy: Record<string, number> = {};
+      for (const [id, qty] of Object.entries(prev)) {
+        if (!idsToDisable.has(id)) {
+          copy[id] = qty;
+        } else {
+          changed = true;
+        }
+      }
+      return changed ? copy : prev;
+    });
+
+    if (hadInBasket && stage !== 'shop') {
+      const remainingCount = Object.values(nextBasket).reduce((sum, q) => sum + q, 0);
+      setPaidAmount(0);
+      if (remainingCount === 0) {
+        navigateToStage('shop');
+      } else if (stage === 'change' || stage === 'cashier' || stage === 'success') {
+        if (remainingCount <= 1) {
+          setPaymentKey((k) => k + 1);
+          navigateToStage('payment');
+        } else {
+          setCalculationKey((k) => k + 1);
+          navigateToStage('calculation');
+        }
+      } else if (stage === 'calculation') {
+        setCalculationKey((k) => k + 1);
+      } else if (stage === 'payment') {
+        setPaymentKey((k) => k + 1);
       }
     }
 
@@ -1093,6 +1185,7 @@ export default function App() {
                 categories={categories}
                 enabledProductIds={enabledProductIds}
                 onToggleProductEnabled={handleToggleProductEnabled}
+                onSetCategoryProductsEnabled={handleSetCategoryProductsEnabled}
                 onProductPriceChange={handleProductPriceChange}
                 caregiverNotice={caregiverNotice}
                 showWalletTotal={showWalletTotal}

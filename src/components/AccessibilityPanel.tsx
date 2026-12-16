@@ -143,6 +143,7 @@ interface AccessibilityPanelProps {
   categories?: ProductCategoryMeta[];
   enabledProductIds: Set<string>;
   onToggleProductEnabled: (id: string) => void;
+  onSetCategoryProductsEnabled: (categoryId: ProductCategoryId, enabled: boolean) => void;
   onProductPriceChange: (id: string, price: number) => void;
   caregiverNotice: string;
   showWalletTotal: boolean;
@@ -191,6 +192,7 @@ export function AccessibilityPanel({
   categories = PRODUCT_CATEGORIES,
   enabledProductIds,
   onToggleProductEnabled,
+  onSetCategoryProductsEnabled,
   onProductPriceChange,
   caregiverNotice,
   showWalletTotal,
@@ -264,6 +266,7 @@ export function AccessibilityPanel({
   const searchSeqRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const manageSectionRef = useRef<HTMLDivElement>(null);
+  const caregiverNoticeRef = useRef<HTMLParagraphElement>(null);
   const isTeacherVerified = Boolean(authUser && authUser.emailVerified);
 
   const validCategoryIds = new Set(categories.map((c) => c.id));
@@ -599,6 +602,12 @@ export function AccessibilityPanel({
   }, [caregiverOpen]);
 
   useEffect(() => {
+    if (caregiverNotice && caregiverOpen && settingsSubTab === 'products') {
+      caregiverNoticeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [caregiverNotice, caregiverOpen, settingsSubTab]);
+
+  useEffect(() => {
     if (!caregiverOpen || typeof window === 'undefined') return;
     const scrollY = window.scrollY;
     const html = document.documentElement;
@@ -662,6 +671,21 @@ export function AccessibilityPanel({
     if (next <= 0) delete copy[productId];
     else copy[productId] = next;
     onShoppingListChange(copy);
+  };
+
+  const handleClearShoppingCategory = (categoryProducts: Product[]) => {
+    const idsToRemove = new Set(categoryProducts.map((p) => p.id));
+    const copy = { ...shoppingList };
+    let changed = false;
+    for (const id of idsToRemove) {
+      if (id in copy) {
+        delete copy[id];
+        changed = true;
+      }
+    }
+    if (changed) {
+      onShoppingListChange(copy);
+    }
   };
 
   const shoppingListCost = fromCents(
@@ -1266,22 +1290,24 @@ export function AccessibilityPanel({
                                       : 'border-[var(--line)] bg-white'
                                   }`}
                                 >
-                                  <button
-                                    type="button"
-                                    aria-expanded={isOpen}
-                                    aria-controls={panelId}
-                                    onClick={() =>
-                                      setOpenListCategory((prev) =>
-                                        prev === category.id ? null : category.id
-                                      )
-                                    }
-                                    className={`flex min-h-[3.375rem] w-full items-center justify-between gap-3 px-4 py-3 text-left transition ${
+                                  <div
+                                    className={`flex min-h-[3.375rem] flex-wrap items-center justify-between gap-2 px-3 py-2 transition sm:px-4 ${
                                       isOpen
                                         ? 'bg-[var(--brand-soft)] text-[var(--brand-dark)]'
                                         : 'bg-white text-[var(--ink)] hover:bg-[#f4f6fc]'
                                     }`}
                                   >
-                                    <span className="flex min-w-0 items-center gap-2.5 text-[1.04rem] font-black">
+                                    <button
+                                      type="button"
+                                      aria-expanded={isOpen}
+                                      aria-controls={panelId}
+                                      onClick={() =>
+                                        setOpenListCategory((prev) =>
+                                          prev === category.id ? null : category.id
+                                        )
+                                      }
+                                      className="flex min-h-[2.5rem] min-w-[10rem] flex-1 items-center gap-2.5 rounded-lg px-1 py-1 text-left text-[1.04rem] font-black"
+                                    >
                                       <span
                                         aria-hidden="true"
                                         className="w-4 shrink-0 text-[0.95rem] text-[var(--brand-dark)]"
@@ -1289,20 +1315,33 @@ export function AccessibilityPanel({
                                         {isOpen ? '▾' : '▸'}
                                       </span>
                                       <span aria-hidden="true">{category.icon}</span>
-                                      <span className="truncate">{category.label}</span>
-                                    </span>
-                                    <span className="flex shrink-0 items-center gap-2 text-[0.92rem] font-extrabold tabular-nums">
-                                      {selectedUnits > 0 && (
-                                        <span className="text-[var(--brand-dark)]">
-                                          {selectedUnits} στη λίστα ·
+                                      <span className="min-w-0 break-words">{category.label}</span>
+                                    </button>
+                                    <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
+                                      <span className="flex shrink-0 items-center gap-2 text-[0.92rem] font-extrabold tabular-nums">
+                                        {selectedUnits > 0 && (
+                                          <span className="text-[var(--brand-dark)]">
+                                            {selectedUnits} στη λίστα ·
+                                          </span>
+                                        )}
+                                        <span className="text-[var(--muted)]">
+                                          {catProducts.length}{' '}
+                                          {catProducts.length === 1 ? 'είδος' : 'είδη'}
                                         </span>
-                                      )}
-                                      <span className="text-[var(--muted)]">
-                                        {catProducts.length}{' '}
-                                        {catProducts.length === 1 ? 'είδος' : 'είδη'}
                                       </span>
-                                    </span>
-                                  </button>
+                                      {selectedUnits > 0 && (
+                                        <button
+                                          type="button"
+                                          aria-label={`Καθαρισμός επιλογών λίστας της κατηγορίας ${category.label}`}
+                                          title="Αφαίρεση όλων των προϊόντων αυτής της κατηγορίας από τη λίστα"
+                                          onClick={() => handleClearShoppingCategory(catProducts)}
+                                          className="min-h-[2.25rem] whitespace-nowrap rounded-xl border border-[var(--line)] bg-white px-3 py-1 text-[0.86rem] font-black text-[var(--muted)] transition hover:border-[#f3b5ae] hover:bg-[#fff5f5] hover:text-[#b42318]"
+                                        >
+                                          ✕ Καθαρισμός
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
 
                                   {isOpen && (
                                     <div
@@ -1388,7 +1427,8 @@ export function AccessibilityPanel({
                           🛒 Προϊόντα &amp; Τιμές καταστήματος
                         </h3>
                         <p className="mt-1 mb-0 text-[0.96rem] font-semibold text-[var(--muted)]">
-                          Οι τιμές δέχονται δεκαδικά ανά 0,10 € (π.χ. 1,50 ή 2,30).
+                          Επιλέξτε ποια προϊόντα εμφανίζονται στο κατάστημα ή καθαρίστε ολόκληρη
+                          κατηγορία. Οι τιμές δέχονται δεκαδικά ανά 0,10 € (π.χ. 1,50 ή 2,30).
                         </p>
                       </div>
 
@@ -1416,6 +1456,7 @@ export function AccessibilityPanel({
 
                     {caregiverNotice && (
                       <p
+                        ref={caregiverNoticeRef}
                         role="status"
                         className="mb-3 rounded-xl border border-[var(--warn-border)] bg-[var(--warn-bg)] px-4 py-2.5 text-[0.98rem] font-extrabold text-[var(--warn-text)]"
                       >
@@ -1446,22 +1487,24 @@ export function AccessibilityPanel({
                                 : 'border-[var(--line)] bg-white'
                             }`}
                           >
-                            <button
-                              type="button"
-                              aria-expanded={isOpen}
-                              aria-controls={panelId}
-                              onClick={() =>
-                                setOpenStoreCategory((prev) =>
-                                  prev === category.id ? null : category.id
-                                )
-                              }
-                              className={`flex min-h-[3.375rem] w-full items-center justify-between gap-3 px-4 py-3 text-left transition ${
+                            <div
+                              className={`flex min-h-[3.375rem] flex-wrap items-center justify-between gap-2 px-3 py-2 transition sm:px-4 ${
                                 isOpen
                                   ? 'bg-[var(--brand-soft)] text-[var(--brand-dark)]'
                                   : 'bg-white text-[var(--ink)] hover:bg-[#f4f6fc]'
                               }`}
                             >
-                              <span className="flex min-w-0 items-center gap-2.5 text-[1.06rem] font-black">
+                              <button
+                                type="button"
+                                aria-expanded={isOpen}
+                                aria-controls={panelId}
+                                onClick={() =>
+                                  setOpenStoreCategory((prev) =>
+                                    prev === category.id ? null : category.id
+                                  )
+                                }
+                                className="flex min-h-[2.5rem] min-w-[10rem] flex-1 items-center gap-2.5 rounded-lg px-1 py-1 text-left text-[1.06rem] font-black"
+                              >
                                 <span
                                   aria-hidden="true"
                                   className="w-4 shrink-0 text-[0.95rem] text-[var(--brand-dark)]"
@@ -1469,20 +1512,56 @@ export function AccessibilityPanel({
                                   {isOpen ? '▾' : '▸'}
                                 </span>
                                 <span aria-hidden="true">{category.icon}</span>
-                                <span className="truncate">{category.label}</span>
-                              </span>
-                              <span
-                                className={`shrink-0 text-[0.94rem] font-extrabold tabular-nums ${
-                                  catProducts.length > 0 && enabledCount < catProducts.length
-                                    ? 'text-[var(--warn-text)]'
-                                    : 'text-[var(--muted)]'
-                                }`}
-                              >
-                                {catProducts.length === 0
-                                  ? '0 είδη'
-                                  : `${enabledCount}/${catProducts.length} ενεργά`}
-                              </span>
-                            </button>
+                                <span className="min-w-0 break-words">{category.label}</span>
+                              </button>
+                              <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
+                                <span
+                                  className={`shrink-0 text-[0.94rem] font-extrabold tabular-nums ${
+                                    catProducts.length > 0 && enabledCount < catProducts.length
+                                      ? 'text-[var(--warn-text)]'
+                                      : 'text-[var(--muted)]'
+                                  }`}
+                                >
+                                  {catProducts.length === 0
+                                    ? '0 είδη'
+                                    : `${enabledCount}/${catProducts.length} ενεργά`}
+                                </span>
+                                {catProducts.length > 0 && enabledCount > 0 && (
+                                  <button
+                                    type="button"
+                                    aria-label={`Καθαρισμός προϊόντων της κατηγορίας ${category.label}`}
+                                    title="Απενεργοποίηση όλων των προϊόντων αυτής της κατηγορίας"
+                                    onClick={() => {
+                                      const isOnlyActiveCategory =
+                                        enabledCount === enabledProductIds.size;
+                                      onSetCategoryProductsEnabled(category.id, false);
+                                      if (isOnlyActiveCategory) {
+                                        window.requestAnimationFrame(() => {
+                                          caregiverNoticeRef.current?.scrollIntoView({
+                                            behavior: 'smooth',
+                                            block: 'nearest',
+                                          });
+                                        });
+                                      }
+                                    }}
+                                    className="min-h-[2.25rem] whitespace-nowrap rounded-xl border border-[var(--line)] bg-white px-3 py-1 text-[0.86rem] font-black text-[var(--muted)] transition hover:border-[#f3b5ae] hover:bg-[#fff5f5] hover:text-[#b42318]"
+                                  >
+                                    ✕ Καθαρισμός
+                                  </button>
+                                )}
+                                {catProducts.length > 0 && enabledCount < catProducts.length && (
+                                  <button
+                                    type="button"
+                                    aria-label={`Ενεργοποίηση όλων των προϊόντων της κατηγορίας ${category.label}`}
+                                    title="Ενεργοποίηση όλων των προϊόντων αυτής της κατηγορίας"
+                                    onClick={() => onSetCategoryProductsEnabled(category.id, true)}
+                                    className="min-h-[2.25rem] whitespace-nowrap rounded-xl border border-[#c9d3f8] bg-white px-3 py-1 text-[0.86rem] font-black text-[var(--brand-dark)] transition hover:bg-[#e5ebff]"
+                                  >
+                                    ✓ Όλα
+                                  </button>
+                                )}
+                              </div>
+                            </div>
 
                             {isOpen && (
                               <div
