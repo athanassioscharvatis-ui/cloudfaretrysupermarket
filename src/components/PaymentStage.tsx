@@ -29,6 +29,8 @@ interface PaymentStageProps {
   walletOverpayMode: WalletOverpayMode;
   wallet: WalletCounts;
   showWalletTotal?: boolean;
+  walletAlreadyCounted?: boolean;
+  onWalletCounted?: () => void;
   onSelectedCountsChange?: (counts: WalletCounts) => void;
   onBackToCalculation: () => void;
   backButtonLabel?: string;
@@ -50,6 +52,8 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
       walletOverpayMode,
       wallet,
       showWalletTotal = false,
+      walletAlreadyCounted = false,
+      onWalletCounted,
       onSelectedCountsChange,
       onBackToCalculation,
       backButtonLabel = '← Πίσω στον υπολογισμό',
@@ -77,21 +81,29 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
     const [sumInput, setSumInput] = useState('');
     const [feedback, setFeedback] = useState<FeedbackState | null>(null);
 
-    const resetKey = useMemo(() => {
-      const walletSignature = DENOMINATIONS.map((denom) => `${denom}:${wallet[denom] || 0}`).join(
-        '|'
-      );
-      return `${walletSignature}#${toCents(total)}`;
-    }, [wallet, total]);
-    const prevResetKeyRef = useRef(resetKey);
+    const affordResultRef = useRef<HTMLDivElement>(null);
+
+    const walletSignature = useMemo(
+      () => DENOMINATIONS.map((denom) => `${denom}:${wallet[denom] || 0}`).join('|'),
+      [wallet]
+    );
+    const totalCents = toCents(total);
+    const prevWalletSignatureRef = useRef(walletSignature);
+    const prevTotalCentsRef = useRef(totalCents);
 
     useEffect(() => {
-      if (prevResetKeyRef.current === resetKey) return;
-      prevResetKeyRef.current = resetKey;
-      setCountOrder([]);
-      setDraggedCountPieceId(null);
-      setIsDragOverCountTray(false);
-      setWalletTotalInput('');
+      const walletChanged = prevWalletSignatureRef.current !== walletSignature;
+      const totalChanged = prevTotalCentsRef.current !== totalCents;
+      if (!walletChanged && !totalChanged) return;
+      prevWalletSignatureRef.current = walletSignature;
+      prevTotalCentsRef.current = totalCents;
+
+      if (walletChanged) {
+        setCountOrder([]);
+        setDraggedCountPieceId(null);
+        setIsDragOverCountTray(false);
+        setWalletTotalInput('');
+      }
       setAffordChoice(null);
       setAffordabilityStatus('pending');
       setAffordFeedback(null);
@@ -100,7 +112,7 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
       setIsDragOverTray(false);
       setSumInput('');
       setFeedback(null);
-    }, [resetKey]);
+    }, [walletSignature, totalCents]);
 
     const walletPieces = useMemo<WalletPiece[]>(() => {
       const pieces: WalletPiece[] = [];
@@ -161,10 +173,13 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
     const paid = sumMoneyCounts(counts);
     const walletTotal = sumMoneyCounts(wallet);
     const walletInsufficient = toCents(walletTotal) < toCents(total);
-    const needsWalletCount = !showWalletTotal && walletPieces.length > 1;
+    const needsWalletCount =
+      !showWalletTotal && !walletAlreadyCounted && walletPieces.length > 1;
     const needsPaymentAssembly = walletPieces.length > 1;
     const needsPaymentSum = selectedEntries.length > 1;
     const isPaymentUnlocked = affordabilityStatus === 'enough_confirmed';
+    const showInsufficientBackToShop =
+      walletInsufficient && affordabilityStatus === 'insufficient_confirmed';
 
     const walletAnalysis = useMemo(
       () => analyzeWalletForTarget(wallet, total),
@@ -242,6 +257,10 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
           });
           return;
         }
+        setCountOrder([]);
+        setDraggedCountPieceId(null);
+        setIsDragOverCountTray(false);
+        onWalletCounted?.();
       }
 
       setAffordChoice(choice);
@@ -249,8 +268,11 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
       if (choice === 'yes' && walletInsufficient) {
         setAffordabilityStatus('pending');
         setAffordFeedback({
-          message: `Κοίτα ξανά: έχεις ${formatEuro(walletTotal)} στο πορτοφόλι σου, ενώ το κόστος είναι ${formatEuro(total)}. Δεν σου φτάνουν για να πληρώσεις τα προϊόντα. Ξαναπροσπάθησε!`,
+          message: `Κοίτα ξανά: έχεις ${formatEuro(walletTotal)} στο πορτοφόλι σου, ενώ το κόστος είναι ${formatEuro(total)}. Δεν σου φτάνουν για να πληρώσεις τα προϊόντα. Ξαναπροσπάθησε και πάτησε «Όχι, δεν μου φτάνουν»!`,
           good: false,
+        });
+        window.requestAnimationFrame(() => {
+          affordResultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         });
         return;
       }
@@ -269,6 +291,9 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
         setAffordFeedback({
           message: `Μπράβο! Κατάλαβες σωστά ότι τα ${formatEuro(walletTotal)} δεν φτάνουν για να πληρώσεις ${formatEuro(total)}. Γύρισε πίσω στις αγορές για να αφαιρέσεις κάποιο προϊόν.`,
           good: true,
+        });
+        window.requestAnimationFrame(() => {
+          affordResultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         });
         return;
       }
@@ -420,11 +445,15 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
           </div>
           <button
             type="button"
-            onClick={onBackToCalculation}
-            aria-label="Επιστροφή στο προηγούμενο βήμα χωρίς να χαθεί η πρόοδος"
+            onClick={showInsufficientBackToShop ? onBackToShop : onBackToCalculation}
+            aria-label={
+              showInsufficientBackToShop
+                ? 'Επιστροφή στις αγορές για αλλαγή καλαθιού'
+                : 'Επιστροφή στο προηγούμενο βήμα χωρίς να χαθεί η πρόοδος'
+            }
             className="min-h-[2.875rem] w-full shrink-0 rounded-xl border border-[var(--line)] bg-[#f8faff] px-4 py-2 text-center text-[0.94rem] font-black text-[var(--brand-dark)] shadow-[0_2px_6px_rgba(38,49,88,0.05)] transition hover:border-[var(--brand)]/40 hover:bg-[var(--brand-soft)] sm:w-auto"
           >
-            {backButtonLabel}
+            {showInsufficientBackToShop ? '← Πίσω στις αγορές' : backButtonLabel}
           </button>
         </div>
 
@@ -465,11 +494,20 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                     Πάτησε ή σύρε κάθε νόμισμα και χαρτονόμισμα για να μπει στα κουτάκια μέτρησης.
                   </p>
                 )}
+                {!isPaymentUnlocked &&
+                  !needsWalletCount &&
+                  walletAlreadyCounted &&
+                  !showWalletTotal &&
+                  walletPieces.length > 1 && (
+                    <p className="mt-0.5 mb-0 text-[0.84rem] font-extrabold text-[var(--success)]">
+                      ✓ Έχεις ήδη μετρήσει τα χρήματα του πορτοφολιού σου.
+                    </p>
+                  )}
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {(showWalletTotal || isPaymentUnlocked) && (
+              {(showWalletTotal || walletAlreadyCounted || isPaymentUnlocked) && (
                 <span className="rounded-xl bg-[var(--brand-soft)] px-3.5 py-1.5 text-[0.95rem] font-black tabular-nums text-[var(--brand-dark)]">
                   Σύνολο στο πορτοφόλι: {formatEuro(walletTotal)}
                 </span>
@@ -899,25 +937,29 @@ export const PaymentStage = forwardRef<HTMLHeadingElement, PaymentStageProps>(
                 </div>
               </div>
 
-              {affordabilityStatus === 'insufficient_confirmed' && (
-                <button
-                  type="button"
-                  onClick={onBackToShop}
-                  className="mt-3 min-h-[3rem] w-full rounded-xl bg-[var(--success)] px-4 py-2.5 font-black text-white shadow-[0_7px_15px_rgba(21,128,61,0.2)] transition hover:bg-[#166534]"
-                >
-                  ← Πίσω στις αγορές για αλλαγή καλαθιού
-                </button>
-              )}
-
               {affordFeedback && (
                 <div
+                  ref={affordResultRef}
                   aria-live="polite"
-                  className={`mt-3 flex items-center justify-between gap-2 font-extrabold ${
-                    affordFeedback.good ? 'text-[var(--success)]' : 'text-[#c2410c]'
+                  className={`mt-4 rounded-2xl border p-4 ${
+                    affordFeedback.good
+                      ? 'border-[#c7ebd4] bg-[var(--success-soft)] text-[var(--success)]'
+                      : 'border-[var(--warn-border)] bg-[var(--warn-bg)] text-[var(--warn-text)]'
                   }`}
                 >
-                  <span>{affordFeedback.message}</span>
-                  <SpeakButton text={affordFeedback.message} />
+                  <div className="flex items-start justify-between gap-2.5 font-extrabold leading-relaxed">
+                    <span>{affordFeedback.message}</span>
+                    <SpeakButton text={affordFeedback.message} />
+                  </div>
+                  {showInsufficientBackToShop && (
+                    <button
+                      type="button"
+                      onClick={onBackToShop}
+                      className="mt-3 min-h-[3.125rem] w-full rounded-xl bg-[var(--success)] px-4 py-2.5 text-[1rem] font-black text-white shadow-[0_7px_15px_rgba(38,49,88,0.18)] transition hover:bg-[#166534]"
+                    >
+                      🛒 Πίσω στις αγορές για αλλαγή καλαθιού
+                    </button>
+                  )}
                 </div>
               )}
             </div>

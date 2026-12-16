@@ -16,6 +16,7 @@ import {
   BUILTIN_CATEGORY_ID_SET,
   DEFAULT_CASHIER_ALLOWED_CENTS,
   DEFAULT_CUSTOM_WALLET,
+  DENOMINATIONS,
   formatEuro,
   fromCents,
   INITIAL_PRODUCTS,
@@ -250,6 +251,13 @@ export default function App() {
     ...DEFAULT_CUSTOM_WALLET,
     ...(initialSaved.customWallet ?? {}),
   }));
+  const walletSignature = useMemo(
+    () => DENOMINATIONS.map((denom) => `${denom}:${customWallet[denom] || 0}`).join('|'),
+    [customWallet]
+  );
+  const [countedWalletSignature, setCountedWalletSignature] = useState<string | null>(null);
+  const isWalletCounted =
+    countedWalletSignature !== null && countedWalletSignature === walletSignature;
   const [showWalletTotal, setShowWalletTotal] = useState<boolean>(() =>
     typeof initialSaved.showWalletTotal === 'boolean' ? initialSaved.showWalletTotal : false
   );
@@ -297,6 +305,12 @@ export default function App() {
   const prevBasketCentsRef = useRef(0);
 
   const { speechSupported, voiceStatus } = useGreekVoiceStatus();
+
+  useEffect(() => {
+    setCountedWalletSignature((prev) =>
+      prev !== null && prev !== walletSignature ? null : prev
+    );
+  }, [walletSignature]);
 
   const stopSpeech = useCallback(() => {
     stopAllGreekSpeech();
@@ -1044,6 +1058,7 @@ export default function App() {
     setBasketHistory([]);
     setPaidAmount(0);
     setCustomWallet({ ...DEFAULT_CUSTOM_WALLET });
+    setCountedWalletSignature(null);
     setCalculationKey((k) => k + 1);
     setPaymentKey((k) => k + 1);
     setChangeKey((k) => k + 1);
@@ -1064,6 +1079,7 @@ export default function App() {
     setCashierFirstOfferMode('random');
     setCashierAllowedCents({ ...DEFAULT_CASHIER_ALLOWED_CENTS });
     setCustomWallet({ ...DEFAULT_CUSTOM_WALLET });
+    setCountedWalletSignature(null);
     setShowWalletTotal(false);
     setBudgetMode('none');
     setShoppingListEnabled(false);
@@ -1261,6 +1277,8 @@ export default function App() {
                     walletOverpayMode={walletOverpayMode}
                     wallet={customWallet}
                     showWalletTotal={showWalletTotal}
+                    walletAlreadyCounted={isWalletCounted}
+                    onWalletCounted={() => setCountedWalletSignature(walletSignature)}
                     onBackToCalculation={() =>
                       navigateToStage(totalBasketItems <= 1 ? 'shop' : 'calculation')
                     }
@@ -1336,7 +1354,12 @@ export default function App() {
                 {showRightWallet && (
                   <StudentWalletSidebar
                     wallet={customWallet}
-                    showTotal={showWalletTotal}
+                    showTotal={showWalletTotal || isWalletCounted}
+                    subtitle={
+                      !showWalletTotal && isWalletCounted && toCents(walletTotal) > 0
+                        ? '✓ Έχει ήδη μετρηθεί'
+                        : undefined
+                    }
                     canQuickEdit={stage === 'shop'}
                     sticky={false}
                     compactMaxHeight={showExternalBasket}
