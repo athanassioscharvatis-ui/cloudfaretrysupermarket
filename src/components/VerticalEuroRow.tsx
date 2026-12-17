@@ -200,7 +200,7 @@ export function VerticalEuroSlotRow({
         onDragLeave={onDragLeaveSlot}
         onDrop={onDropSlot}
         aria-label={isFilled ? filledAriaLabel : emptyAriaLabel}
-        title={isFilled ? 'Πάτησε για αφαίρεση' : 'Σύρε εδώ ένα προϊόν'}
+        title={isFilled ? 'Πάτησε για αφαίρεση' : emptyAriaLabel}
         className={`ml-auto flex shrink-0 items-center gap-1 rounded-xl p-1 transition sm:gap-1.5 ${
           isDragOver
             ? 'bg-[var(--brand-soft)] ring-2 ring-[var(--brand)]'

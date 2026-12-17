@@ -312,24 +312,33 @@ export const ShopStage = forwardRef<HTMLHeadingElement, ShopStageProps>(function
             </nav>
           )}
 
-          <div className="space-y-6">
-            {displayedSections.map(({ category, items }) => (
-              <section key={category.id} aria-label={category.label}>
-                <div className="mb-3 flex items-center justify-between gap-2 border-b border-[var(--line)] pb-2">
-                  <h3 className="m-0 flex items-center gap-2 text-[1.08rem] font-black text-[var(--ink)]">
-                    <span aria-hidden="true">{category.icon}</span>
-                    <span>{category.label}</span>
-                  </h3>
-                  <span className="text-[0.84rem] font-extrabold tabular-nums text-[var(--muted)]">
-                    {items.length} {items.length === 1 ? 'είδος' : 'είδη'}
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 items-stretch gap-3.5 @min-[36rem]:grid-cols-2">
-                  {items.map(renderProductCard)}
-                </div>
-              </section>
-            ))}
-          </div>
+          {visibleProducts.length === 0 ? (
+            <div className="surface-shadow rounded-[1.125rem] border border-[var(--warn-border)] bg-[var(--warn-bg)] px-5 py-6 text-center">
+              <p className="m-0 font-extrabold text-[var(--warn-text)]">
+                Δεν υπάρχουν ενεργά προϊόντα στο κατάστημα. Ενεργοποιήστε προϊόντα από τις
+                «Ρυθμίσεις εκπαιδευτικού».
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {displayedSections.map(({ category, items }) => (
+                <section key={category.id} aria-label={category.label}>
+                  <div className="mb-3 flex items-center justify-between gap-2 border-b border-[var(--line)] pb-2">
+                    <h3 className="m-0 flex items-center gap-2 text-[1.08rem] font-black text-[var(--ink)]">
+                      <span aria-hidden="true">{category.icon}</span>
+                      <span>{category.label}</span>
+                    </h3>
+                    <span className="text-[0.84rem] font-extrabold tabular-nums text-[var(--muted)]">
+                      {items.length} {items.length === 1 ? 'είδος' : 'είδη'}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 items-stretch gap-3.5 @min-[36rem]:grid-cols-2">
+                    {items.map(renderProductCard)}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
         </div>
 
         {showInlineBasket && (

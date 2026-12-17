@@ -247,9 +247,10 @@ export function StudentWalletSidebar({
                         </span>
                         <button
                           type="button"
+                          disabled={count >= 20}
                           aria-label={`Αύξηση ${speechLabel} στο πορτοφόλι`}
                           onClick={() => onAdjustWallet(denom, 1)}
-                          className="min-h-[2.75rem] min-w-[2.75rem] rounded-xl border border-[#cbd5e1] bg-[#f2f4ff] text-[1.15rem] font-black text-[var(--brand-dark)] transition hover:bg-[#e1e6ff]"
+                          className="min-h-[2.75rem] min-w-[2.75rem] rounded-xl border border-[#cbd5e1] bg-[#f2f4ff] text-[1.15rem] font-black text-[var(--brand-dark)] transition hover:bg-[#e1e6ff] disabled:cursor-not-allowed disabled:opacity-45"
                         >
                           ＋
                         </button>

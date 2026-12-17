@@ -48,6 +48,7 @@ interface DecimalEuroInputProps {
   min: number;
   ariaLabel: string;
   className: string;
+  commitOnValidChange?: boolean;
   onCommit: (nextValue: number) => void;
 }
 
@@ -59,6 +60,7 @@ function DecimalEuroInput({
   min,
   ariaLabel,
   className,
+  commitOnValidChange = false,
   onCommit,
 }: DecimalEuroInputProps) {
   const [focused, setFocused] = useState(false);
@@ -70,14 +72,19 @@ function DecimalEuroInput({
     }
   }, [value, focused]);
 
-  const commitDraft = () => {
-    const parsed = parseEuroInput(draft);
+  const parseSnappedCents = (raw: string): number | null => {
+    const parsed = parseEuroInput(raw);
     const minCents = toCents(min);
-    if (parsed !== null && toCents(parsed) >= minCents) {
-      const snappedCents = Math.min(
-        PRODUCT_CONSTRAINTS.maxPriceCents,
-        Math.max(minCents, Math.round(toCents(parsed) / 10) * 10)
-      );
+    if (parsed === null || toCents(parsed) < minCents) return null;
+    return Math.min(
+      PRODUCT_CONSTRAINTS.maxPriceCents,
+      Math.max(minCents, Math.round(toCents(parsed) / 10) * 10)
+    );
+  };
+
+  const commitDraft = () => {
+    const snappedCents = parseSnappedCents(draft);
+    if (snappedCents !== null) {
       const snapped = fromCents(snappedCents);
       if (snappedCents !== toCents(value)) {
         onCommit(snapped);
@@ -100,6 +107,12 @@ function DecimalEuroInput({
         const raw = e.target.value;
         if (!/^[0-9.,]*$/.test(raw)) return;
         setDraft(raw);
+        if (commitOnValidChange) {
+          const snappedCents = parseSnappedCents(raw);
+          if (snappedCents !== null && snappedCents !== toCents(value)) {
+            onCommit(fromCents(snappedCents));
+          }
+        }
       }}
       onKeyDown={(e) => {
         if (e.key === 'Enter') {
@@ -1870,6 +1883,7 @@ export function AccessibilityPanel({
                                         value={newPrice}
                                         min={0.1}
                                         ariaLabel="Τιμή προϊόντος σε ευρώ"
+                                        commitOnValidChange
                                         onCommit={(val) => setNewPrice(val)}
                                         className="min-h-[3rem] w-full rounded-xl border border-[#c8d0e0] bg-white px-2.5 py-2 text-center text-[1.05rem] font-extrabold tabular-nums text-[var(--ink)]"
                                       />
@@ -2447,7 +2461,7 @@ export function AccessibilityPanel({
                   ↺ Επαναφορά ρυθμίσεων
                 </button>
                 <span className="text-[0.94rem] font-semibold text-[var(--muted)]">
-                  Οι ρυθμίσεις αποθηκεύονται αυτόματα.
+                  Οι ρυθμίσεις ισχύουν μόνο όσο είναι ανοιχτή η σελίδα (δεν αποθηκεύονται τοπικά).
                 </span>
               </div>
             ) : (

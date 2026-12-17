@@ -92,7 +92,7 @@ const STAGE_INSTRUCTIONS: Record<Stage, { title: string; subtitle: string }> = {
   },
 };
 
-const SETTINGS_STORAGE_KEY = 'supermarket_teacher_settings_v1';
+const LEGACY_SETTINGS_STORAGE_KEY = 'supermarket_teacher_settings_v1';
 const ZOOM_MIN = 60;
 const ZOOM_MAX = 130;
 const ZOOM_STEP = 10;
@@ -103,22 +103,6 @@ function normalizeZoomPercent(value: unknown): number {
   return Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, snapped));
 }
 
-interface SavedSettings {
-  prices?: Record<string, number>;
-  enabledIds?: string[];
-  disabledIds?: string[];
-  walletOverpayMode?: WalletOverpayMode;
-  cashierFirstOfferMode?: CashierFirstOfferMode;
-  cashierAllowedCents?: CashierAllowedCents;
-  customWallet?: WalletCounts;
-  showWalletTotal?: boolean;
-  budgetMode?: BudgetMode;
-  shoppingListEnabled?: boolean;
-  shoppingList?: Record<string, number>;
-  autoReadEnabled?: boolean;
-  zoomPercent?: number;
-}
-
 function normalizeCategoryLabel(label: string): string {
   return label
     .trim()
@@ -127,54 +111,15 @@ function normalizeCategoryLabel(label: string): string {
     .toLowerCase();
 }
 
-function loadSavedSettings(): SavedSettings {
-  if (typeof window === 'undefined') return {};
-  try {
-    const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? (parsed as SavedSettings) : {};
-  } catch {
-    return {};
-  }
-}
-
 export default function App() {
-  const [initialSaved] = useState<SavedSettings>(() => loadSavedSettings());
-
   const [authReady, setAuthReady] = useState(false);
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
   const [sharedProducts, setSharedProducts] = useState<Product[]>([]);
   const [sharedCategories, setSharedCategories] = useState<ProductCategoryMeta[]>([]);
 
-  const [localPriceOverrides, setLocalPriceOverrides] = useState<Record<string, number>>(() => {
-    const map: Record<string, number> = {};
-    if (initialSaved.prices && typeof initialSaved.prices === 'object') {
-      for (const [id, val] of Object.entries(initialSaved.prices)) {
-        if (typeof val === 'number' && Number.isFinite(val) && val >= 0.1) {
-          map[id] = val;
-        }
-      }
-    }
-    return map;
-  });
-
-  const [disabledProductIds, setDisabledProductIds] = useState<Set<string>>(() => {
-    if (Array.isArray(initialSaved.disabledIds)) {
-      return new Set(initialSaved.disabledIds.filter((id) => typeof id === 'string'));
-    }
-    if (Array.isArray(initialSaved.enabledIds)) {
-      const enabledSet = new Set(initialSaved.enabledIds);
-      const disabledBuiltin = INITIAL_PRODUCTS.filter((p) => !enabledSet.has(p.id)).map(
-        (p) => p.id
-      );
-      if (disabledBuiltin.length < INITIAL_PRODUCTS.length) {
-        return new Set(disabledBuiltin);
-      }
-    }
-    return new Set();
-  });
+  const [localPriceOverrides, setLocalPriceOverrides] = useState<Record<string, number>>({});
+  const [disabledProductIds, setDisabledProductIds] = useState<Set<string>>(() => new Set());
   const [caregiverNotice, setCaregiverNotice] = useState('');
 
   useEffect(() => {
@@ -235,21 +180,21 @@ export default function App() {
     [products, disabledProductIds]
   );
 
-  const [walletOverpayMode, setWalletOverpayMode] = useState<WalletOverpayMode>(() =>
-    initialSaved.walletOverpayMode === 'accept' ? 'accept' : 'correct'
-  );
-  const [cashierFirstOfferMode, setCashierFirstOfferMode] = useState<CashierFirstOfferMode>(() =>
-    initialSaved.cashierFirstOfferMode === 'exact' || initialSaved.cashierFirstOfferMode === 'wrong'
-      ? initialSaved.cashierFirstOfferMode
-      : 'random'
-  );
+  useEffect(() => {
+    if (!authReady || (authUser && authUser.emailVerified)) return;
+    if (enabledProductIds.size === 0) {
+      setDisabledProductIds(new Set());
+    }
+  }, [authReady, authUser, enabledProductIds.size]);
+
+  const [walletOverpayMode, setWalletOverpayMode] = useState<WalletOverpayMode>('correct');
+  const [cashierFirstOfferMode, setCashierFirstOfferMode] =
+    useState<CashierFirstOfferMode>('random');
   const [cashierAllowedCents, setCashierAllowedCents] = useState<CashierAllowedCents>(() => ({
     ...DEFAULT_CASHIER_ALLOWED_CENTS,
-    ...(initialSaved.cashierAllowedCents ?? {}),
   }));
   const [customWallet, setCustomWallet] = useState<WalletCounts>(() => ({
     ...DEFAULT_CUSTOM_WALLET,
-    ...(initialSaved.customWallet ?? {}),
   }));
   const walletSignature = useMemo(
     () => DENOMINATIONS.map((denom) => `${denom}:${customWallet[denom] || 0}`).join('|'),
@@ -258,26 +203,12 @@ export default function App() {
   const [countedWalletSignature, setCountedWalletSignature] = useState<string | null>(null);
   const isWalletCounted =
     countedWalletSignature !== null && countedWalletSignature === walletSignature;
-  const [showWalletTotal, setShowWalletTotal] = useState<boolean>(() =>
-    typeof initialSaved.showWalletTotal === 'boolean' ? initialSaved.showWalletTotal : false
-  );
-  const [budgetMode, setBudgetMode] = useState<BudgetMode>(() =>
-    initialSaved.budgetMode === 'wallet' ? 'wallet' : 'none'
-  );
-  const [shoppingListEnabled, setShoppingListEnabled] = useState<boolean>(() =>
-    Boolean(initialSaved.shoppingListEnabled)
-  );
-  const [shoppingList, setShoppingList] = useState<Record<string, number>>(() =>
-    initialSaved.shoppingList && typeof initialSaved.shoppingList === 'object'
-      ? initialSaved.shoppingList
-      : {}
-  );
-  const [autoReadEnabled, setAutoReadEnabled] = useState<boolean>(() =>
-    typeof initialSaved.autoReadEnabled === 'boolean' ? initialSaved.autoReadEnabled : false
-  );
-  const [zoomPercent, setZoomPercent] = useState<number>(() =>
-    normalizeZoomPercent(initialSaved.zoomPercent)
-  );
+  const [showWalletTotal, setShowWalletTotal] = useState<boolean>(false);
+  const [budgetMode, setBudgetMode] = useState<BudgetMode>('none');
+  const [shoppingListEnabled, setShoppingListEnabled] = useState<boolean>(false);
+  const [shoppingList, setShoppingList] = useState<Record<string, number>>({});
+  const [autoReadEnabled, setAutoReadEnabled] = useState<boolean>(false);
+  const [zoomPercent, setZoomPercent] = useState<number>(100);
   const [isWideDesktop, setIsWideDesktop] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.matchMedia('(min-width: 1400px)').matches : true
   );
@@ -335,38 +266,11 @@ export default function App() {
 
   useEffect(() => {
     try {
-      const payload: SavedSettings = {
-        prices: localPriceOverrides,
-        disabledIds: Array.from(disabledProductIds),
-        walletOverpayMode,
-        cashierFirstOfferMode,
-        cashierAllowedCents,
-        customWallet,
-        showWalletTotal,
-        budgetMode,
-        shoppingListEnabled,
-        shoppingList,
-        autoReadEnabled,
-        zoomPercent,
-      };
-      window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(payload));
+      window.localStorage.removeItem(LEGACY_SETTINGS_STORAGE_KEY);
     } catch {
-      // Ignore storage quota or private-mode errors
+      // Ignore private-mode storage restrictions
     }
-  }, [
-    localPriceOverrides,
-    disabledProductIds,
-    walletOverpayMode,
-    cashierFirstOfferMode,
-    cashierAllowedCents,
-    customWallet,
-    showWalletTotal,
-    budgetMode,
-    shoppingListEnabled,
-    shoppingList,
-    autoReadEnabled,
-    zoomPercent,
-  ]);
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -1067,11 +971,6 @@ export default function App() {
   };
 
   const handleResetSettings = () => {
-    try {
-      window.localStorage.removeItem(SETTINGS_STORAGE_KEY);
-    } catch {
-      // Ignore
-    }
     setLocalPriceOverrides({});
     setDisabledProductIds(new Set());
     setCaregiverNotice('');
@@ -1366,7 +1265,7 @@ export default function App() {
                     onAdjustWallet={(denom, delta) =>
                       setCustomWallet((prev) => ({
                         ...prev,
-                        [denom]: Math.max(0, (prev[denom] || 0) + delta),
+                        [denom]: Math.max(0, Math.min(20, (prev[denom] || 0) + delta)),
                       }))
                     }
                     onClearWallet={() => setCustomWallet({ ...DEFAULT_CUSTOM_WALLET })}
